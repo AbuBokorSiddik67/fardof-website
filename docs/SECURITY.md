@@ -1,0 +1,48 @@
+# Security Requirements
+
+Security is part of the MVP, not a post-launch enhancement.
+
+## Authentication
+- Use a maintained authentication solution and current official setup guidance.
+- Protect admin sessions with secure, HTTP-only, same-site cookies and HTTPS in production.
+- Do not implement custom password hashing or cryptography.
+- Create the first Super Admin through a controlled setup process; never expose public registration.
+
+## Authorization
+- Enforce permissions on the server for every protected read and mutation.
+- Deny by default; never trust role names or user IDs from the browser.
+- Test direct URL and API access by unauthorized users.
+- Separate publish permission from ordinary content editing where practical.
+
+## Input and output
+- Validate all inputs with Zod or equivalent.
+- Use Prisma safely; do not construct raw SQL from untrusted strings.
+- Render user-generated content safely.
+- Do not execute arbitrary HTML, scripts, iframes, or unknown CMS blocks.
+- Validate project demo/repository URLs and prevent unsafe protocols.
+
+## Portfolio privacy and intellectual property
+- Obtain permission before publishing client names, logos, screenshots, or confidential details.
+- Never publish customer personal data, credentials, private repositories, or sensitive infrastructure.
+- Label personal, internal, and concept work accurately.
+- Only publish measurable outcomes when supported by evidence.
+
+## Abuse and media
+- Rate-limit sign-in and public inquiry endpoints.
+- Add spam protection and request body limits.
+- Restrict upload MIME types, extensions, and sizes; validate files server-side.
+- Store media in controlled object storage, not a public writable local directory.
+- Use descriptive alt text and avoid exposing private media.
+
+## Operations
+- Keep secrets in environment variables/secret manager; never commit `.env`.
+- Use least-privilege database credentials.
+- Back up the database and test restoration.
+- Keep dependencies updated and review security advisories.
+- Audit sensitive admin actions.
+- Configure security headers and an appropriate Content Security Policy.
+- Run dependency and application security checks before release.
+
+## Release blockers
+Do not launch if admin routes are unprotected, mutations lack server-side authorization, secrets are
+committed, critical vulnerabilities remain, or backups/restoration are untested.

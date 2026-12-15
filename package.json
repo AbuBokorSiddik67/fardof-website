@@ -5,28 +5,58 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "vercel-build": "prisma generate && node scripts/check-migrations.mjs && node scripts/deploy-migrations.mjs && next build",
     "start": "next start",
+    "postinstall": "prisma generate",
     "lint": "eslint",
-    "test": "node --import tsx --test lib/env.test.ts"
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test $(find src/lib src/modules src/components -type f \\( -name '*.test.ts' -o -name '*.test.tsx' \\) ! -name '*.integration.test.ts')",
+    "test:integration": "node --env-file-if-exists=.env --import tsx --test --test-concurrency=1 $(find src/app src/lib src/modules src/components -type f -name '*.integration.test.ts')",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
+    "test:e2e:report": "playwright show-report",
+    "db:e2e:setup": "tsx e2e/setup-database.ts",
+    "db:backup": "tsx scripts/db-backup.ts",
+    "db:restore": "tsx scripts/db-restore.ts",
+    "db:restore:test": "tsx scripts/db-restore-test.ts",
+    "smoke": "tsx scripts/smoke-test.ts",
+    "db:generate": "prisma generate",
+    "db:validate": "prisma validate",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "db:check": "node scripts/check-migrations.mjs",
+    "db:seed": "prisma db seed",
+    "db:seed:identity": "tsx scripts/seed-identity.ts",
+    "db:studio": "prisma studio",
+    "admin:create": "node --env-file-if-exists=.env --import tsx scripts/create-super-admin.ts"
   },
   "dependencies": {
-    "@prisma/client": "^7.10.1",
+    "@node-rs/argon2": "2.2.2",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "@vercel/blob": "^2.9.0",
     "next": "16.5.1",
+    "next-auth": "5.0.0-beta.32",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
-    "prisma": "8.0.0-rc.43",
+    "prisma": "7.10.1",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.15",
     "typescript": "^5"
+  },
+  "engines": {
+    "node": "24.x"
   },
   "packageManager": "pnpm@11.17.0"
 }

@@ -1,4 +1,11 @@
 allowBuilds:
+  '@prisma/engines': true
   esbuild: true
+  prisma: true
   sharp: false
   unrs-resolver: false
+
+overrides:
+  # Patch GHSA-7589-6fvf-x4pw in Prisma's config dependency until Prisma
+  # releases a version that requires effect >=3.22.1 directly.
+  effect: 3.22.1

@@ -7,6 +7,14 @@ Security is part of the MVP, not a post-launch enhancement.
 - Protect admin sessions with secure, HTTP-only, same-site cookies and HTTPS in production.
 - Do not implement custom password hashing or cryptography.
 - Create the first Super Admin through a controlled setup process; never expose public registration.
+- The MVP uses Auth.js (NextAuth v5) with a credentials provider, Argon2id
+  password hashes, encrypted JWT session cookies, an 8-hour session lifetime,
+  and server-side sign-in rate limiting. Authorization data is re-read from
+  PostgreSQL on every protected request; it is never trusted from the token or
+  browser.
+- The first Super Admin is created only with `pnpm admin:create`, which refuses
+  to run after a Super Admin exists, when the email is already registered, or
+  when roles/permissions are not seeded.
 
 ## Authorization
 - Enforce permissions on the server for every protected read and mutation.
@@ -30,6 +38,10 @@ Security is part of the MVP, not a post-launch enhancement.
 ## Abuse and media
 - Rate-limit sign-in and public inquiry endpoints.
 - Add spam protection and request body limits.
+- The MVP inquiry endpoint applies a fixed-window in-memory rate limit, a
+  request-body size limit, and an invisible honeypot field. A multi-instance
+  deployment must replace the in-memory limiter with a shared store so limits
+  apply across all server instances.
 - Restrict upload MIME types, extensions, and sizes; validate files server-side.
 - Store media in controlled object storage, not a public writable local directory.
 - Use descriptive alt text and avoid exposing private media.

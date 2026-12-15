@@ -8,6 +8,10 @@ node_modules/
 coverage/
 playwright-report/
 test-results/
+e2e/.auth/
+
+# Database backups (never commit data dumps)
+backups/
 
 # Next.js
 .next/
@@ -15,8 +19,17 @@ out/
 build/
 next-env.d.ts
 
+# Vercel CLI local project metadata
+.vercel/
+
 # TypeScript
 *.tsbuildinfo
+
+# Generated Prisma Client (recreated by `pnpm db:generate`)
+generated/
+
+# Locally stored media (development fallback only; production uses object storage)
+storage/
 
 # Environment files (never commit real secrets)
 .env

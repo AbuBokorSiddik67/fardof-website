@@ -16,7 +16,7 @@ for this MVP.
 Route Handlers and Server Actions are transport layers. They validate input and call application
 functions; avoid duplicating business rules inside UI components.
 
-## 3. Suggested folder structure
+## 3. Folder structure
 
 ```text
 src/
@@ -72,9 +72,14 @@ src/
   config/
   styles/
   types/
+  instrumentation.ts
+  instrumentation-node.ts
+  proxy.ts
 prisma/
   schema.prisma
   migrations/
+e2e/
+scripts/
 ```
 
 ## 4. Module boundaries

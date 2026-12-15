@@ -69,18 +69,28 @@ Work in sequence. Finish and verify each phase before moving forward.
 **Done when:** authorized staff can manage website content and portfolio without editing code.
 
 ## Phase 6 — QA and production readiness
-- [ ] Unit tests for validation and business rules.
-- [ ] Integration tests for database-backed use cases.
-- [ ] Playwright tests for visitor, portfolio filter, inquiry, and admin workflows.
-- [ ] Test role/permission boundaries.
-- [ ] Check mobile layout, keyboard navigation, and accessibility.
-- [ ] Add metadata, sitemap, robots, canonical URLs, and social previews.
-- [ ] Optimize images/fonts and measure Core Web Vitals.
-- [ ] CI: lint, typecheck, tests, build.
+- [x] Unit tests for validation and business rules.
+- [x] Integration tests for database-backed use cases.
+- [x] Playwright tests for visitor, portfolio filter, inquiry, and admin workflows.
+- [x] Test role/permission boundaries.
+- [x] Check mobile layout, keyboard navigation, and accessibility.
+- [x] Add metadata, sitemap, robots, canonical URLs, and social previews.
+- [x] Optimize images/fonts and measure Core Web Vitals.
+- [x] CI: lint, typecheck, tests, build.
 - [ ] Configure production secrets, deploy migrations, backups, monitoring.
-- [ ] Run production smoke tests.
+  - [x] Document required production variables and secret handling.
+  - [x] Review both migrations for destructive statements and confirm they are applied.
+  - [x] Add backup, isolated restore, and restore-rehearsal scripts; verify row counts.
+  - [x] Add sanitized structured error logging and Next.js error hooks.
+  - [x] Configure Vercel build/migration automation, private Blob media storage, and deployment runbook.
+  - [ ] Provision the managed PostgreSQL database, private Blob store, monitoring log drain, alerting, and scheduled backups in the Vercel/database accounts.
+- [x] Run production smoke tests.
+  - [x] Verify all smoke checks against a local production build.
+  - [ ] Run the smoke suite against the deployed production origin after provisioning.
 
-**Done when:** acceptance criteria in `PRODUCT_REQUIREMENTS.md` pass.
+**Done when:** acceptance criteria in `PRODUCT_REQUIREMENTS.md` pass. Automated
+verification is complete; a live production launch remains blocked on the
+provider-specific items above. See `docs/PRODUCTION_READINESS.md`.
 
 ## First 12 tasks to start
 

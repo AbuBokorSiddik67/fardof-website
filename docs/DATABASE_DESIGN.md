@@ -5,13 +5,17 @@ schema. Validate all relations, adapter requirements, referential actions, index
 
 ## 1. Identity and access
 
-- `User`: admin identity, email, name, active state, auth-provider relationship.
+- `User`: admin identity, email, name, active state, auth-provider relationship,
+  and an Argon2id password hash for the credentials sign-in flow. The hash is
+  server-only and is never selected for client-facing responses.
 - `Role`: e.g. `SUPER_ADMIN`, `EDITOR`.
 - `Permission`: granular key such as `portfolio.create`, `portfolio.publish`.
 - `UserRole`: many-to-many user-role assignment.
 - `RolePermission`: many-to-many role-permission assignment.
 - Add the exact models required by the chosen Auth.js adapter/version (for example Account,
   Session, VerificationToken when required).
+- The MVP credentials flow uses Auth.js encrypted JWT session cookies, so `Session`
+  is retained for future adapter-compatible flows rather than used by credentials sign-in.
 
 ## 2. Portfolio entities — core MVP
 

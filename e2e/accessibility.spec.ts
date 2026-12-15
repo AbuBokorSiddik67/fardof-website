@@ -1,0 +1,73 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+
+/**
+ * Entrance animations fade content in from opacity 0. Scanning mid-animation
+ * reports transient contrast values, so wait for finite animations to finish.
+ * Infinite decorative animations are ignored.
+ */
+async function waitForFiniteAnimations(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    const animations = document.getAnimations().filter((animation) => {
+      const timing = animation.effect?.getComputedTiming();
+      return timing?.iterations !== Infinity;
+    });
+
+    await Promise.all(
+      animations.map((animation) =>
+        animation.finished.catch(() => undefined),
+      ),
+    );
+  });
+}
+
+const PAGES = [
+  "/",
+  "/about",
+  "/services",
+  "/services/software-engineering",
+  "/portfolio",
+  "/portfolio/academic-management-platform",
+  "/contact",
+  "/admin/sign-in",
+] as const;
+
+test.describe("accessibility", () => {
+  for (const path of PAGES) {
+    test(`${path} has no automated WCAG 2.2 A/AA violations`, async ({
+      page,
+    }) => {
+      await page.goto(path);
+      await page.waitForLoadState("networkidle");
+      await waitForFiniteAnimations(page);
+
+      const results = await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+        .analyze();
+
+      expect(
+        results.violations,
+        results.violations
+          .map(
+            (violation) =>
+              `${violation.id}: ${violation.help} (${violation.nodes.length} node(s))`,
+          )
+          .join("\n"),
+      ).toEqual([]);
+    });
+  }
+
+  test("skip link is the first focus target and moves focus to main content", async ({
+    page,
+  }) => {
+    await page.goto("/");
+
+    await page.keyboard.press("Tab");
+    const skipLink = page.getByRole("link", { name: "Skip to main content" });
+    await expect(skipLink).toBeFocused();
+
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/#main-content$/);
+    await expect(page.locator("#main-content")).toBeFocused();
+  });
+});

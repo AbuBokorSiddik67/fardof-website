@@ -72,7 +72,7 @@ export default function Home() {
       {/* 2. Trust Indicators */}
       <section className="py-10 bg-white border-b border-slate-100 text-center">
         <Container>
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-600 mb-6">
+          <p className="text-xl font-semibold uppercase tracking-wider text-slate-600 mb-6">
             Engineering Excellence Across Core Domains
           </p>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-slate-700 font-medium text-sm">

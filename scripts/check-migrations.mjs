@@ -5,11 +5,11 @@ const migrationsDir = path.resolve("prisma", "migrations");
 const override = process.env.ALLOW_DESTRUCTIVE_MIGRATION === "true";
 
 const destructivePatterns = [
-  /\bDROP\s+TABLE\b/gi,
-  /\bDROP\s+COLUMN\b/gi,
-  /\bDROP\s+SCHEMA\b/gi,
+  /\bDROP\s+(?:TABLE|COLUMN|SCHEMA|TYPE|CONSTRAINT|INDEX|VIEW|SEQUENCE|FUNCTION|TRIGGER)\b/gi,
   /\bTRUNCATE\b/gi,
   /\bDELETE\s+FROM\b/gi,
+  /\bRENAME\s+(?:COLUMN|CONSTRAINT|TO)\b/gi,
+  /\bALTER\s+(?:COLUMN|TYPE)\b[^;]{0,300}\bTYPE\b/gi,
 ];
 
 const findings = [];
@@ -28,20 +28,25 @@ for (const entry of readdirSync(migrationsDir, { withFileTypes: true })) {
   }
 
   migrationCount += 1;
-  const lines = sql.split("\n");
 
-  lines.forEach((line, index) => {
-    for (const pattern of destructivePatterns) {
-      pattern.lastIndex = 0;
-      if (pattern.test(line)) {
-        findings.push({
-          migration: entry.name,
-          line: index + 1,
-          sql: line.trim(),
-        });
-      }
+  // Remove comments and normalize whitespace so statements split over
+  // multiple lines cannot bypass the destructive-SQL guard.
+  const normalized = sql
+    .replace(/--[^\n]*/g, " ")
+    .replace(/\/\*[\s\S]*?\*\//g, " ")
+    .replace(/\s+/g, " ");
+
+  for (const pattern of destructivePatterns) {
+    pattern.lastIndex = 0;
+    let match;
+
+    while ((match = pattern.exec(normalized)) !== null) {
+      findings.push({
+        migration: entry.name,
+        statement: match[0].replace(/\s+/g, " ").trim(),
+      });
     }
-  });
+  }
 }
 
 if (findings.length === 0) {
@@ -54,7 +59,7 @@ if (findings.length === 0) {
 console.error("[migrations] Destructive SQL detected:");
 for (const finding of findings) {
   console.error(
-    `  ${finding.migration}:${finding.line}: ${finding.sql.slice(0, 200)}`,
+    `  ${finding.migration}: ${finding.statement.slice(0, 200)}`,
   );
 }
 

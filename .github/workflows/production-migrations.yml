@@ -1,0 +1,61 @@
+name: Production database migrations
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Type migrate-production to confirm this production schema change
+        required: true
+        type: string
+
+concurrency:
+  group: production-database-migrations
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    name: Apply reviewed migrations to production
+    if: inputs.confirmation == 'migrate-production'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DIRECT_DATABASE_URL: ${{ secrets.DIRECT_DATABASE_URL }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.17.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Require production database credentials
+        run: |
+          if [ -z "$DIRECT_DATABASE_URL" ] && [ -z "$DATABASE_URL" ]; then
+            echo "::error::Configure DATABASE_URL or DIRECT_DATABASE_URL in the production environment."
+            exit 1
+          fi
+
+      - name: Validate Prisma schema
+        run: pnpm db:validate
+
+      - name: Check migrations for destructive SQL
+        run: pnpm db:check
+
+      - name: Show pending migration status
+        run: pnpm exec prisma migrate status
+
+      - name: Apply pending migrations
+        run: pnpm db:deploy

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Container } from "../ui";
+import { ButtonLink, Container } from "../ui";
 import { BrandLogo } from "./BrandLogo";
 
 const navLinks = [
@@ -61,7 +61,7 @@ export function Header() {
                 <Link
                   key={link.href}
                   href={link.href}
-                  className={`relative text-sm font-medium transition-colors ${
+                  className={`relative text-sm font-medium transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] ${
                     isActive ? "font-semibold text-brand" : "text-slate-600 hover:text-slate-900"
                   }`}
                   aria-current={isActive ? "page" : undefined}
@@ -70,7 +70,7 @@ export function Header() {
                   {isActive && (
                     <span
                       aria-hidden="true"
-                      className="absolute -bottom-2 left-0 right-0 h-0.5 rounded-full bg-brand"
+                      className="nav-indicator absolute -bottom-2 left-0 right-0 h-0.5 rounded-full bg-brand"
                     />
                   )}
                 </Link>
@@ -80,12 +80,9 @@ export function Header() {
 
           {/* CTA Button */}
           <div className="hidden md:flex items-center">
-            <Link
-              href="/contact"
-              className="inline-flex items-center justify-center rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-brand-hover hover:shadow-md motion-reduce:transform-none"
-            >
+            <ButtonLink href="/contact" className="shadow-sm hover:shadow-md">
               Get in Touch
-            </Link>
+            </ButtonLink>
           </div>
 
           {/* Mobile Menu Button */}
@@ -94,7 +91,7 @@ export function Header() {
               ref={menuButtonRef}
               type="button"
               onClick={() => setMobileMenuOpen((open) => !open)}
-              className="p-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+              className="p-2 rounded-lg text-slate-600 transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] hover:bg-slate-100 hover:text-slate-900 active:bg-slate-100"
               aria-expanded={mobileMenuOpen}
               aria-controls="mobile-navigation"
               aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
@@ -121,7 +118,7 @@ export function Header() {
         {mobileMenuOpen && (
           <nav
             id="mobile-navigation"
-            className="md:hidden py-4 border-t border-slate-100 space-y-2"
+            className="mobile-nav-enter md:hidden py-4 border-t border-slate-100 space-y-2"
             aria-label="Mobile Navigation"
           >
             {navLinks.map((link) => {
@@ -131,8 +128,10 @@ export function Header() {
                   key={link.href}
                   href={link.href}
                   onClick={() => setMobileMenuOpen(false)}
-                  className={`block px-3 py-2 rounded-md text-base font-medium ${
-                    isActive ? "bg-brand-soft text-brand" : "text-slate-700 hover:bg-slate-50"
+                  className={`block px-3 py-2 rounded-md text-base font-medium transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] ${
+                    isActive
+                      ? "bg-brand-soft text-brand"
+                      : "text-slate-700 hover:bg-slate-50 active:bg-slate-100"
                   }`}
                   aria-current={isActive ? "page" : undefined}
                 >
@@ -144,7 +143,7 @@ export function Header() {
               <Link
                 href="/contact"
                 onClick={() => setMobileMenuOpen(false)}
-                className="block w-full text-center px-4 py-2 text-base font-medium text-white bg-brand rounded-lg hover:bg-brand-hover transition-all duration-200"
+                className="block w-full text-center px-4 py-2 text-base font-medium text-white bg-brand rounded-lg transition-[background-color,border-color,color,box-shadow,translate] duration-[var(--motion-base)] ease-[var(--ease-standard)] hover:bg-brand-hover active:bg-brand-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
               >
                 Get in Touch
               </Link>

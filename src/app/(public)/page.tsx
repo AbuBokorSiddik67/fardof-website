@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import Link from "next/link";
 import { Container, ButtonLink, Card, Badge, SectionHeading } from "@/components/ui";
+import { LoadingRegion, Skeleton } from "@/components/ui/Skeleton";
 import { buildPageMetadata, DEFAULT_TITLE } from "@/lib/seo";
 import { EmptyState } from "@/components/public/EmptyState";
 import { HomeHero } from "@/components/public/HomeHero";
@@ -11,22 +12,21 @@ import { listFeaturedPublicProjects } from "@/modules/portfolio/application/publ
 
 function FeaturedProjectsSkeleton() {
   return (
-    <div
-      className="grid grid-cols-1 gap-8 md:grid-cols-3"
-      aria-hidden="true"
-    >
-      {[0, 1, 2].map((item) => (
-        <div
-          key={item}
-          className="animate-pulse rounded-xl border border-slate-200 bg-white p-6"
-        >
-          <div className="mb-5 h-44 rounded-lg bg-slate-100" />
-          <div className="mb-3 h-5 w-2/3 rounded bg-slate-100" />
-          <div className="mb-2 h-4 w-full rounded bg-slate-100" />
-          <div className="h-4 w-5/6 rounded bg-slate-100" />
-        </div>
-      ))}
-    </div>
+    <LoadingRegion label="Loading featured projects…">
+      <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
+        {[0, 1, 2].map((item) => (
+          <div
+            key={item}
+            className="rounded-xl border border-slate-200 bg-white p-6"
+          >
+            <Skeleton className="mb-5 h-44 rounded-lg bg-slate-100" />
+            <Skeleton className="mb-3 h-5 w-2/3 rounded bg-slate-100" />
+            <Skeleton className="mb-2 h-4 w-full rounded bg-slate-100" />
+            <Skeleton className="h-4 w-5/6 rounded bg-slate-100" />
+          </div>
+        ))}
+      </div>
+    </LoadingRegion>
   );
 }
 
@@ -36,17 +36,19 @@ async function FeaturedProjects() {
 
   if (projects.length === 0) {
     return (
-      <EmptyState
-        title="Featured projects are coming soon"
-        description="We publish case studies only after the work and its description have been reviewed. In the meantime, you can browse the full portfolio."
-        actionLabel="View portfolio"
-        actionHref="/portfolio"
-      />
+      <div className="results-fade-in">
+        <EmptyState
+          title="Featured projects are coming soon"
+          description="We publish case studies only after the work and its description have been reviewed. In the meantime, you can browse the full portfolio."
+          actionLabel="View portfolio"
+          actionHref="/portfolio"
+        />
+      </div>
     );
   }
 
   return (
-    <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
+    <div className="results-fade-in grid grid-cols-1 gap-8 md:grid-cols-3">
       {projects.map((project) => (
         <PublicProjectCard key={project.id} project={project} />
       ))}
@@ -102,8 +104,17 @@ export default function Home() {
                   Full-stack web applications, REST/GraphQL APIs, and custom enterprise software built with Next.js, React, TypeScript, and clean modular architecture.
                 </p>
               </div>
-              <Link href="/services/software-engineering" className="text-sm font-semibold text-brand hover:text-brand-hover">
-                Learn more &rarr;
+              <Link
+                href="/services/software-engineering"
+                className="group/link inline-flex items-center gap-1 self-start text-sm font-semibold text-brand transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] hover:text-brand-hover focus-visible:text-brand-hover active:text-brand-dark"
+              >
+                Learn more
+                <span
+                  aria-hidden="true"
+                  className="transition-[translate] duration-[var(--motion-fast)] ease-[var(--ease-out)] motion-safe:group-hover/link:translate-x-0.5 motion-safe:group-focus-visible/link:translate-x-0.5"
+                >
+                  &rarr;
+                </span>
               </Link>
             </Card>
 
@@ -117,8 +128,17 @@ export default function Home() {
                   Custom AI integration, Large Language Model applications, RAG pipelines, and automated workflow optimization for business process speed.
                 </p>
               </div>
-              <Link href="/services/ai-engineering-automation" className="text-sm font-semibold text-brand hover:text-brand-hover">
-                Learn more &rarr;
+              <Link
+                href="/services/ai-engineering-automation"
+                className="group/link inline-flex items-center gap-1 self-start text-sm font-semibold text-brand transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] hover:text-brand-hover focus-visible:text-brand-hover active:text-brand-dark"
+              >
+                Learn more
+                <span
+                  aria-hidden="true"
+                  className="transition-[translate] duration-[var(--motion-fast)] ease-[var(--ease-out)] motion-safe:group-hover/link:translate-x-0.5 motion-safe:group-focus-visible/link:translate-x-0.5"
+                >
+                  &rarr;
+                </span>
               </Link>
             </Card>
 
@@ -132,8 +152,17 @@ export default function Home() {
                   Automated CI/CD pipelines, Infrastructure as Code (IaC), container orchestration, cloud deployment, and application security audits.
                 </p>
               </div>
-              <Link href="/services/cloud-devops-appsec" className="text-sm font-semibold text-brand hover:text-brand-hover">
-                Learn more &rarr;
+              <Link
+                href="/services/cloud-devops-appsec"
+                className="group/link inline-flex items-center gap-1 self-start text-sm font-semibold text-brand transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] hover:text-brand-hover focus-visible:text-brand-hover active:text-brand-dark"
+              >
+                Learn more
+                <span
+                  aria-hidden="true"
+                  className="transition-[translate] duration-[var(--motion-fast)] ease-[var(--ease-out)] motion-safe:group-hover/link:translate-x-0.5 motion-safe:group-focus-visible/link:translate-x-0.5"
+                >
+                  &rarr;
+                </span>
               </Link>
             </Card>
           </div>
@@ -149,8 +178,17 @@ export default function Home() {
               <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">Featured Case Studies</h2>
               <p className="mt-2 text-slate-600">Published projects with engineering case studies. Each project is labelled by its actual type of work.</p>
             </div>
-            <Link href="/portfolio" className="mt-4 md:mt-0 text-sm font-semibold text-brand hover:text-brand-hover">
-              View all portfolio projects &rarr;
+            <Link
+              href="/portfolio"
+              className="group/link mt-4 inline-flex items-center gap-1 self-start text-sm font-semibold text-brand transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] hover:text-brand-hover focus-visible:text-brand-hover active:text-brand-dark md:mt-0"
+            >
+              View all portfolio projects
+              <span
+                aria-hidden="true"
+                className="transition-[translate] duration-[var(--motion-fast)] ease-[var(--ease-out)] motion-safe:group-hover/link:translate-x-0.5 motion-safe:group-focus-visible/link:translate-x-0.5"
+              >
+                &rarr;
+              </span>
             </Link>
           </div>
 

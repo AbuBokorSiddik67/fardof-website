@@ -8,8 +8,9 @@ interface MediaThumbnailProps {
 }
 
 /**
- * Admin-only thumbnail for a stored media asset. Uses the same safe public
- * media path as the public site so previews match what visitors will see.
+ * Admin-only thumbnail for a stored media asset. Uses the same safe media path
+ * as the public site, but bypasses Next.js image optimization so the browser
+ * sends the admin session cookie to the visibility-checked media route.
  */
 export function MediaThumbnail({
   storageKey,
@@ -27,6 +28,7 @@ export function MediaThumbnail({
           src={source}
           alt={alt}
           fill
+          unoptimized
           sizes="160px"
           className="object-cover"
         />

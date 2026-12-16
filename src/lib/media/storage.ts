@@ -38,10 +38,14 @@ const MIME_EXTENSIONS: Record<AllowedImageMimeType, string> = {
  * Vercel deployments use a private Blob store. Other environments fall back to
  * MEDIA_STORAGE_DIR, which must be a persistent, backed-up volume.
  */
+const PLACEHOLDER_BLOB_TOKEN = "vercel_blob_rw_...";
+
 export function isBlobStorageEnabled(): boolean {
-  return Boolean(
-    process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID,
-  );
+  const readWriteToken = process.env.BLOB_READ_WRITE_TOKEN?.trim();
+  const hasReadWriteToken =
+    Boolean(readWriteToken) && readWriteToken !== PLACEHOLDER_BLOB_TOKEN;
+
+  return hasReadWriteToken || Boolean(process.env.BLOB_STORE_ID?.trim());
 }
 
 /**

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import { Button, ButtonLink, SectionHeading, buttonStyles } from "./index";
+import { Button, ButtonLink, Card, SectionHeading, buttonStyles } from "./index";
 
 describe("SectionHeading", () => {
   it("renders a section-level h2 by default", () => {
@@ -44,5 +44,31 @@ describe("buttonStyles", () => {
     assert.match(classes, /border-slate-300/);
     assert.match(classes, /px-6 py-3 text-base/);
     assert.match(classes, /w-full$/);
+  });
+
+  it("uses explicit transitions and motion-safe hover/active/disabled feedback", () => {
+    const classes = buttonStyles();
+
+    assert.doesNotMatch(classes, /\btransition-all\b/);
+    assert.match(classes, /transition-\[background-color,border-color,color,box-shadow,opacity,translate,transform\]/);
+    assert.match(classes, /motion-safe:hover:not-active:-translate-y-0\.5/);
+    assert.match(classes, /active:translate-y-0/);
+    assert.match(classes, /focus-visible:outline-2/);
+    assert.match(classes, /disabled:opacity-50/);
+  });
+});
+
+describe("Card", () => {
+  it("adds hover transitions and motion-safe lift only when hoverEffect is enabled", () => {
+    const plain = renderToStaticMarkup(<Card>Plain</Card>);
+    const interactive = renderToStaticMarkup(
+      <Card hoverEffect>Interactive</Card>,
+    );
+
+    assert.doesNotMatch(plain, /motion-safe:hover:-translate-y-0\.5/);
+    assert.match(interactive, /transition-\[border-color,box-shadow,translate,transform\]/);
+    assert.match(interactive, /motion-safe:hover:-translate-y-0\.5/);
+    assert.match(interactive, /hover:border-brand/);
+    assert.match(interactive, /hover:shadow-md/);
   });
 });

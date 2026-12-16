@@ -9,12 +9,13 @@ export function PublicProjectCard({ project }: { project: PublicProjectCardData 
   const primaryCategory = project.categories[0]?.name ?? "Portfolio";
 
   return (
-    <Card hoverEffect className="flex h-full flex-col">
+    <Card hoverEffect className="group/card flex h-full flex-col">
       <ProjectCover
         image={project.coverImage}
         title={project.title}
         className="mb-5 h-44 w-full"
         sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
+        zoomOnHover
       />
 
       <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -26,7 +27,7 @@ export function PublicProjectCard({ project }: { project: PublicProjectCardData 
       <h3 className="mb-2 text-lg font-bold text-slate-900">
         <Link
           href={`/portfolio/${project.slug}`}
-          className="hover:text-brand-hover focus-visible:text-brand-hover"
+          className="transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] hover:text-brand-hover focus-visible:text-brand-hover"
         >
           {project.title}
         </Link>
@@ -51,9 +52,15 @@ export function PublicProjectCard({ project }: { project: PublicProjectCardData 
 
       <Link
         href={`/portfolio/${project.slug}`}
-        className="mt-auto text-sm font-semibold text-brand hover:text-brand-hover"
+        className="group/link mt-auto inline-flex items-center gap-1 self-start text-sm font-semibold text-brand transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] hover:text-brand-hover focus-visible:text-brand-hover"
       >
-        Read case study &rarr;
+        Read case study
+        <span
+          aria-hidden="true"
+          className="transition-[translate] duration-[var(--motion-fast)] ease-[var(--ease-out)] motion-safe:group-hover/link:translate-x-0.5 motion-safe:group-focus-visible/link:translate-x-0.5"
+        >
+          &rarr;
+        </span>
       </Link>
     </Card>
   );

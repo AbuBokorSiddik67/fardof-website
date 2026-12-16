@@ -142,9 +142,10 @@ client code lives in `generated/prisma` and is not committed.
 
 The public site, portfolio/case studies, inquiry management, admin CMS, media
 upload, authentication/authorization, automated tests, SEO endpoints, security
-headers, backup/restore tooling, and CI workflow are implemented. Vercel build
-and migration automation is configured in `vercel.json`; production media uses
-a private Vercel Blob store. A managed PostgreSQL instance, Blob store, and
+headers, backup/restore tooling, and CI workflow are implemented. The Vercel
+build command is configured in `vercel.json`, reviewed production migrations
+run through the protected `Production database migrations` workflow instead of
+the build, and production media uses a private Vercel Blob store. A managed PostgreSQL instance, Blob store, and
 monitoring log drain must still be provisioned in the hosting account. Follow
 `docs/VERCEL_DEPLOYMENT.md` before the first live launch and run the smoke tests
 against the deployed origin.

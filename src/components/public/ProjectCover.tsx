@@ -9,6 +9,7 @@ interface ProjectCoverProps {
   className?: string;
   sizes?: string;
   priority?: boolean;
+  zoomOnHover?: boolean;
 }
 
 function initials(title: string): string {
@@ -30,6 +31,7 @@ export function ProjectCover({
   className = "",
   sizes = "100vw",
   priority = false,
+  zoomOnHover = false,
 }: ProjectCoverProps) {
   const source = image ? publicMediaPath(image.media.storageKey) : null;
 
@@ -56,7 +58,11 @@ export function ProjectCover({
         fill
         priority={priority}
         sizes={sizes}
-        className="object-cover"
+        className={`object-cover ${
+          zoomOnHover
+            ? "transition-[scale] duration-300 ease-[var(--ease-out)] motion-safe:group-hover/card:scale-[1.02]"
+            : ""
+        }`.trim()}
       />
     </div>
   );

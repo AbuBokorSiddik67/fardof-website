@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useId, useState } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 
 import { Button, Card } from "@/components/ui";
 import { INQUIRY_HONEYPOT_FIELD } from "@/modules/inquiries/domain/spam";
@@ -50,6 +50,9 @@ const EMPTY_FORM: FormValues = {
   website: "",
 };
 
+const fieldClasses =
+  "w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none transition-[border-color] duration-[var(--motion-fast)] ease-[var(--ease-standard)] focus:border-brand focus:ring-2 focus:ring-brand aria-[invalid=true]:border-red-400 aria-[invalid=true]:transition-none";
+
 function isErrorResponse(value: unknown): value is ApiErrorResponse {
   return typeof value === "object" && value !== null;
 }
@@ -60,6 +63,13 @@ export function InquiryForm({ services }: InquiryFormProps) {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const statusId = useId();
+  const successHeadingRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (status === "success") {
+      successHeadingRef.current?.focus();
+    }
+  }, [status]);
 
   function updateField(field: keyof FormValues, value: string) {
     setValues((current) => ({ ...current, [field]: value }));
@@ -133,12 +143,24 @@ export function InquiryForm({ services }: InquiryFormProps) {
 
   if (status === "success") {
     return (
-      <Card className="p-8">
-        <div className="py-12 text-center" role="status" aria-live="polite">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-xl font-bold text-emerald-600">
+      <Card className="success-panel-enter p-8">
+        <div
+          className="py-12 text-center"
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          <div
+            className="success-check-enter mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-xl font-bold text-emerald-600"
+            aria-hidden="true"
+          >
             ✓
           </div>
-          <h2 className="mb-2 text-2xl font-bold text-slate-900">
+          <h2
+            ref={successHeadingRef}
+            tabIndex={-1}
+            className="mb-2 text-2xl font-bold text-slate-900"
+          >
             Inquiry Received
           </h2>
           <p className="mx-auto mb-6 max-w-md text-sm text-slate-600">
@@ -157,11 +179,15 @@ export function InquiryForm({ services }: InquiryFormProps) {
 
   return (
     <Card className="p-8">
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form
+        onSubmit={handleSubmit}
+        className="space-y-6"
+        aria-busy={isSubmitting}
+      >
         {status === "error" && errorMessage && (
           <div
             role="alert"
-            className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+            className="error-banner-enter rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
           >
             {errorMessage}
           </div>
@@ -209,7 +235,7 @@ export function InquiryForm({ services }: InquiryFormProps) {
               onChange={(event) => updateField("name", event.target.value)}
               aria-invalid={Boolean(fieldErrors.name)}
               aria-describedby={fieldErrorId("name")}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-brand focus:ring-2 focus:ring-brand"
+              className={fieldClasses}
               placeholder="Jane Doe"
             />
             {fieldErrors.name && (
@@ -239,7 +265,7 @@ export function InquiryForm({ services }: InquiryFormProps) {
               onChange={(event) => updateField("email", event.target.value)}
               aria-invalid={Boolean(fieldErrors.email)}
               aria-describedby={fieldErrorId("email")}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-brand focus:ring-2 focus:ring-brand"
+              className={fieldClasses}
               placeholder="jane@company.com"
             />
             {fieldErrors.email && (
@@ -272,7 +298,7 @@ export function InquiryForm({ services }: InquiryFormProps) {
               onChange={(event) => updateField("company", event.target.value)}
               aria-invalid={Boolean(fieldErrors.company)}
               aria-describedby={fieldErrorId("company")}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-brand focus:ring-2 focus:ring-brand"
+              className={fieldClasses}
               placeholder="Acme Corp"
             />
             {fieldErrors.company && (
@@ -300,7 +326,7 @@ export function InquiryForm({ services }: InquiryFormProps) {
               onChange={(event) => updateField("serviceId", event.target.value)}
               aria-invalid={Boolean(fieldErrors.serviceId)}
               aria-describedby={fieldErrorId("serviceId")}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-brand focus:ring-2 focus:ring-brand"
+              className={`${fieldClasses} bg-white`}
             >
               <option value="">Select a service...</option>
               {services.map((service) => (
@@ -338,7 +364,7 @@ export function InquiryForm({ services }: InquiryFormProps) {
             onChange={(event) => updateField("subject", event.target.value)}
             aria-invalid={Boolean(fieldErrors.subject)}
             aria-describedby={fieldErrorId("subject")}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-brand focus:ring-2 focus:ring-brand"
+            className={fieldClasses}
             placeholder="Web Application Development Inquiry"
           />
           {fieldErrors.subject && (
@@ -369,7 +395,7 @@ export function InquiryForm({ services }: InquiryFormProps) {
             onChange={(event) => updateField("message", event.target.value)}
             aria-invalid={Boolean(fieldErrors.message)}
             aria-describedby={fieldErrorId("message")}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-brand focus:ring-2 focus:ring-brand"
+            className={fieldClasses}
             placeholder="Please describe your requirements, timeline, and goals..."
           />
           {fieldErrors.message && (

@@ -75,8 +75,8 @@ jobs:
       - name: Integration tests
         run: pnpm test:integration
 
-      - name: Production build
-        run: pnpm build
+      - name: Production build (Vercel build command)
+        run: pnpm vercel-build
 
       - name: Install Playwright Chromium
         run: pnpm exec playwright install --with-deps chromium

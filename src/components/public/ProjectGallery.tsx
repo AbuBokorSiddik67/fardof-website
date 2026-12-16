@@ -35,13 +35,13 @@ export function ProjectGallery({ images, projectTitle }: ProjectGalleryProps) {
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
         {renderableImages.map(({ image, source }) => (
           <figure key={image.id} className="space-y-2">
-            <div className="relative aspect-[4/3] overflow-hidden rounded-lg bg-slate-100">
+            <div className="group relative aspect-[4/3] overflow-hidden rounded-lg bg-slate-100">
               <Image
                 src={source}
                 alt={image.altText}
                 fill
                 sizes="(min-width: 640px) 50vw, 100vw"
-                className="object-cover"
+                className="object-cover transition-[scale] duration-300 ease-[var(--ease-out)] motion-safe:group-hover:scale-[1.02]"
               />
             </div>
             {image.caption && (

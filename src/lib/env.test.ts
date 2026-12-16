@@ -49,6 +49,43 @@ describe("parseServerEnv", () => {
     );
   });
 
+  it("requires HTTPS APP_URL in production outside loopback test hosts", () => {
+    assert.throws(
+      () =>
+        parseServerEnv({
+          ...validEnv,
+          NODE_ENV: "production",
+          APP_URL: "http://www.example.com",
+        }),
+      /APP_URL must use HTTPS in production/,
+    );
+
+    const https = parseServerEnv({
+      ...validEnv,
+      NODE_ENV: "production",
+      APP_URL: "https://www.example.com",
+    });
+    assert.equal(https.APP_URL, "https://www.example.com");
+
+    const loopback = parseServerEnv({
+      ...validEnv,
+      NODE_ENV: "production",
+      APP_URL: "http://127.0.0.1:3100",
+    });
+    assert.equal(loopback.APP_URL, "http://127.0.0.1:3100");
+  });
+
+  it("rejects non-HTTP APP_URL schemes", () => {
+    assert.throws(
+      () =>
+        parseServerEnv({
+          ...validEnv,
+          APP_URL: "ftp://example.com",
+        }),
+      /APP_URL must use http or https/,
+    );
+  });
+
   it("rejects placeholder AUTH_SECRET in production without leaking secret values", () => {
     assert.throws(
       () =>

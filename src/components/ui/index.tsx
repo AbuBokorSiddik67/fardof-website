@@ -19,13 +19,13 @@ export type ButtonVariant = "primary" | "secondary" | "outline" | "ghost";
 export type ButtonSize = "sm" | "md" | "lg";
 
 const buttonBaseStyles =
-  "inline-flex items-center justify-center font-medium transition-all duration-200 rounded-lg disabled:opacity-50 disabled:pointer-events-none";
+  "inline-flex items-center justify-center font-medium rounded-lg transition-[background-color,border-color,color,box-shadow,opacity,translate,transform] duration-[var(--motion-base)] ease-[var(--ease-standard)] motion-safe:hover:not-active:-translate-y-0.5 active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:pointer-events-none disabled:opacity-50 disabled:shadow-none";
 
 const buttonVariantClasses: Record<ButtonVariant, string> = {
-  primary: "bg-brand text-white hover:bg-brand-hover",
-  secondary: "bg-slate-900 text-white hover:bg-slate-800",
-  outline: "border border-slate-300 bg-transparent text-slate-800 hover:bg-slate-50",
-  ghost: "bg-transparent text-slate-700 hover:bg-slate-100",
+  primary: "bg-brand text-white hover:bg-brand-hover active:bg-brand-dark",
+  secondary: "bg-slate-900 text-white hover:bg-slate-800 active:bg-slate-950",
+  outline: "border border-slate-300 bg-transparent text-slate-800 hover:bg-slate-50 active:bg-slate-100",
+  ghost: "bg-transparent text-slate-700 hover:bg-slate-100 active:bg-slate-200",
 };
 
 const buttonSizeClasses: Record<ButtonSize, string> = {
@@ -108,7 +108,9 @@ export function Card({ children, className = "", hoverEffect = false }: CardProp
   return (
     <div
       className={`bg-white border border-slate-200 rounded-xl p-6 ${
-        hoverEffect ? "transition-all duration-200 hover:border-brand hover:shadow-md" : ""
+        hoverEffect
+          ? "transition-[border-color,box-shadow,translate,transform] duration-[var(--motion-base)] ease-[var(--ease-standard)] hover:border-brand hover:shadow-md motion-safe:hover:-translate-y-0.5"
+          : ""
       } ${className}`}
     >
       {children}

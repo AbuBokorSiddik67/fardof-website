@@ -26,11 +26,12 @@ export function LoadingSpinner({
     <div
       role="status"
       aria-live="polite"
+      aria-busy="true"
       className={`flex items-center justify-center gap-3 ${className}`.trim()}
     >
       <span
         aria-hidden="true"
-        className={`animate-spin rounded-full border-slate-200 border-t-brand ${spinnerSizeClasses[size]}`}
+        className={`animate-spin motion-reduce:animate-none rounded-full border-slate-200 border-t-brand ${spinnerSizeClasses[size]}`}
       />
       <span className="text-sm font-medium text-slate-600">{label}</span>
     </div>

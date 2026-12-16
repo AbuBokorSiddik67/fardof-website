@@ -28,7 +28,10 @@ export function EmptyState({
       )}
       {!actionLabel && !actionHref && (
         <p className="mt-4 text-xs text-slate-500">
-          <Link href="/contact" className="font-semibold text-brand hover:text-brand-hover">
+          <Link
+            href="/contact"
+            className="font-semibold text-brand transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] hover:text-brand-hover focus-visible:text-brand-hover active:text-brand-dark"
+          >
             Contact us
           </Link>{" "}
           if you would like to discuss upcoming work.

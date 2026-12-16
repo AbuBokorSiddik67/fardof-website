@@ -10,7 +10,7 @@ be complete.
 | Variable | Requirement |
 | --- | --- |
 | `NODE_ENV` | `production` |
-| `APP_URL` | Public HTTPS origin, for example `https://www.example.com`. Auth cookies become `Secure` only for an `https://` value. It must also be set during `next build` so canonical URLs, HSTS, and `upgrade-insecure-requests` are generated correctly. |
+| `APP_URL` | Public HTTPS origin, for example `https://www.example.com`. Production validation rejects non-HTTPS public hosts (loopback hosts are allowed for local/CI production builds). Auth cookies become `Secure` only for an `https://` value. It must also be set during `next build` so canonical URLs, HSTS, and `upgrade-insecure-requests` are generated correctly. |
 | `DATABASE_URL` | Pooled PostgreSQL connection string for a least-privilege application role, for example `postgresql://app:...@host:5432/company_site?schema=public`. |
 | `DIRECT_DATABASE_URL` | Optional direct (non-pooled) PostgreSQL connection string used only by Prisma migrations. Recommended for Neon, Supabase, and other pooler-based providers. |
 | `AUTH_SECRET` | At least 16 characters from a cryptographically secure source, for example `openssl rand -base64 48`. The placeholder value is rejected in production. |
@@ -26,13 +26,17 @@ environment. Create the first Super Admin during setup, then remove
 
 ## 2. Database migrations
 
-Vercel runs migrations automatically for production deployments through the
-`vercel-build` script. Previews and other environments skip migrations. The
-deployment never runs `db:seed`.
+Vercel builds never run migrations. Migrations are applied explicitly through
+the manually dispatched, protected `Production database migrations` workflow
+(`.github/workflows/production-migrations.yml`) or an operator command against
+the direct production connection. Previews never migrate, and deployments
+never run `db:seed`. This separates schema changes from `next build` so a
+failed application build cannot follow a successful production migration.
 
 1. Take a backup before every migration (section 3).
 2. Review the SQL in `prisma/migrations/*/migration.sql` and confirm that it is
-   additive, or that the destructive change has an approved data plan.
+   additive/backward compatible, or that the destructive change has an
+   approved data plan.
 3. Validate the schema:
 
    ```bash
@@ -40,11 +44,11 @@ deployment never runs `db:seed`.
    ```
 
 4. Apply migrations locally with `pnpm db:migrate`, then commit the generated
-   migration. Production applies pending migrations with the deployment
-   command, never `migrate dev`:
+   migration. Production applies pending migrations with the protected
+   workflow or `pnpm db:deploy`, never `migrate dev`:
 
    ```bash
-   pnpm db:deploy
+   DIRECT_DATABASE_URL="postgresql://...direct..." pnpm db:deploy
    ```
 
 5. Run `pnpm db:seed` only in development or CI. It refuses to run in
@@ -58,9 +62,12 @@ deployment never runs `db:seed`.
 6. Verify counts and the application smoke tests before restoring traffic.
 
 `scripts/check-migrations.mjs` rejects `DROP TABLE`, `DROP COLUMN`, `DROP
-SCHEMA`, `TRUNCATE`, and `DELETE FROM` statements during CI and the Vercel
-build. An intentional destructive migration requires a reviewed data plan, a
-fresh backup, and `ALLOW_DESTRUCTIVE_MIGRATION=true` for that deployment.
+SCHEMA`, `DROP TYPE`, `DROP CONSTRAINT`, `DROP INDEX`, `DROP VIEW`, `DROP
+SEQUENCE`, `DROP FUNCTION`, `DROP TRIGGER`, `TRUNCATE`, `DELETE FROM`,
+`RENAME`, and column type changes during CI and the production migrations
+workflow. An intentional destructive migration requires a reviewed data plan,
+a fresh backup, and `ALLOW_DESTRUCTIVE_MIGRATION=true` on that specific
+migration run.
 
 To add a new field safely:
 
@@ -68,11 +75,16 @@ To add a new field safely:
 2. Run `pnpm db:migrate --name add_the_field` locally and review the SQL.
 3. Make the field optional or give it a default when existing rows are present;
    add a separate backfill migration before making it required.
-4. Commit the schema and migration, push, and let the production build run
-   `prisma migrate deploy`. Existing rows are preserved.
+4. Commit the schema and migration on a release branch and verify CI is green.
+5. Take a production backup and run the production migrations workflow from
+   the release branch/ref with environment approval.
+6. Merge and deploy the application. Existing rows are preserved.
 
 Production must use a dedicated database role. Grant only the DML/DDL
 privileges required for migrations and runtime queries.
+
+Preview deployments must use a separate PostgreSQL database and separate
+secrets. Production credentials must not be exposed to the Preview environment.
 
 ## 3. Backup and restore
 
@@ -138,11 +150,13 @@ The repository is configured for Vercel through `vercel.json` and the
 1. Confirm CI is green on the release commit.
 2. Confirm the production environment contains all required variables.
 3. Take a database backup.
-4. Review the migration SQL. The Vercel production build runs
-   `prisma migrate deploy` automatically; previews skip migrations.
-5. Build and release the application. Vercel runs
-   `pnpm vercel-build`, which generates Prisma Client, checks migrations,
-   applies pending migrations, and runs `next build`. It never runs the seed.
+4. Review the migration SQL. If the release includes migrations, run the
+   manually dispatched, protected production migrations workflow from the
+   release branch/ref after the backup, or run `pnpm db:deploy` with the direct
+   production connection. Vercel builds do not run migrations.
+5. Build and release the application. Vercel runs `pnpm vercel-build`, which
+   generates Prisma Client, runs the destructive-migration guard, and builds
+   `next build`. It never runs migrations or the seed.
 6. Confirm TLS, the public host, and `APP_URL`.
 7. Run the smoke tests (section 6).
 8. Check monitoring for new 5xx errors and authorization failures.
@@ -172,8 +186,12 @@ It performs no destructive writes and does not require credentials.
 
 ## 7. Known blockers for a live launch
 
-- A managed PostgreSQL instance and a private Vercel Blob store must be
-  provisioned and connected to the project.
+- A managed PostgreSQL instance and separate private Blob stores for
+  Production and Preview must be provisioned and connected to the project.
+- Preview must have its own database and secrets; production credentials must
+  not be shared with Preview.
+- The GitHub `production` environment must be protected with required reviewers
+  and migration secrets, and `main` should require the CI workflow.
 - A monitoring log drain or provider SDK must be selected; the repository only
   emits structured stdout/stderr events.
 - Production database backups must be scheduled by the database provider; the

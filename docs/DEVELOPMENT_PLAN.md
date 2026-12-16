@@ -82,7 +82,7 @@ Work in sequence. Finish and verify each phase before moving forward.
   - [x] Review both migrations for destructive statements and confirm they are applied.
   - [x] Add backup, isolated restore, and restore-rehearsal scripts; verify row counts.
   - [x] Add sanitized structured error logging and Next.js error hooks.
-  - [x] Configure Vercel build/migration automation, private Blob media storage, and deployment runbook.
+  - [x] Configure the Vercel build, separated production migration workflow, private Blob media storage, and deployment runbook.
   - [ ] Provision the managed PostgreSQL database, private Blob store, monitoring log drain, alerting, and scheduled backups in the Vercel/database accounts.
 - [x] Run production smoke tests.
   - [x] Verify all smoke checks against a local production build.

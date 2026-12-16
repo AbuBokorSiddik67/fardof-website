@@ -34,6 +34,16 @@
 
   --card-bg: #ffffff;
   --card-border: #e2e8f0;
+
+  /*
+   * Shared motion tokens. Use these instead of scattering magic durations
+   * and easing curves across components.
+   */
+  --motion-fast: 120ms;
+  --motion-base: 180ms;
+  --motion-enter: 240ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 @theme inline {
@@ -80,8 +90,9 @@ body {
 }
 
 /* ---------------------------------------------------------------------------
- * Home hero: entrance motion, glass surfaces, and the interactive tech visual.
- * Every animation has a prefers-reduced-motion fallback below.
+ * Static hero illustration surfaces. The illustration is intentionally static:
+ * critical copy must not wait for motion, and decorative loops/parallax add
+ * paint and compositing cost without supporting comprehension.
  * ------------------------------------------------------------------------- */
 
 .hero-surface {
@@ -104,203 +115,21 @@ body {
   backdrop-filter: blur(16px);
 }
 
-.hero-stage {
-  transform: rotateX(calc(var(--hero-py, 0) * -4deg)) rotateY(calc(var(--hero-px, 0) * 5deg));
-  transform-style: preserve-3d;
-  will-change: transform;
-}
-
-.hero-layer {
-  transform: translate3d(
-    calc(var(--hero-px, 0) * var(--depth-x, 8px)),
-    calc(var(--hero-py, 0) * var(--depth-y, 8px)),
-    0
-  );
-  will-change: transform;
-}
-
-.hero-depth-1 {
-  --depth-x: 5px;
-  --depth-y: 4px;
-}
-
-.hero-depth-2 {
-  --depth-x: 9px;
-  --depth-y: 7px;
-}
-
-.hero-depth-3 {
-  --depth-x: 13px;
-  --depth-y: 10px;
-}
-
-.hero-depth-4 {
-  --depth-x: 17px;
-  --depth-y: 13px;
-}
-
-.hero-depth-5 {
-  --depth-x: 21px;
-  --depth-y: 16px;
-}
-
-@keyframes hero-rise {
-  from {
-    opacity: 0;
-    transform: translateY(22px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes hero-visual-in {
-  from {
-    opacity: 0;
-    transform: translateY(26px) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes hero-float {
-  0%,
-  100% {
-    transform: translateY(-5px);
-  }
-  50% {
-    transform: translateY(5px);
-  }
-}
-
-@keyframes hero-glow {
-  0%,
-  100% {
-    opacity: 0.35;
-    transform: scale(0.96);
-  }
-  50% {
-    opacity: 0.7;
-    transform: scale(1.04);
-  }
-}
-
-@keyframes hero-pulse {
-  0%,
-  100% {
-    opacity: 0.22;
-    transform: scale(0.82);
-  }
-  50% {
-    opacity: 0.65;
-    transform: scale(1.5);
-  }
-}
-
-@keyframes hero-dash {
-  to {
-    stroke-dashoffset: -160;
-  }
-}
-
-@keyframes hero-progress {
-  0% {
-    transform: scaleX(0.25);
-  }
-  50% {
-    transform: scaleX(1);
-  }
-  100% {
-    transform: scaleX(0.25);
-  }
-}
-
-.hero-rise {
-  animation: hero-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.hero-visual-in {
-  animation: hero-visual-in 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
-}
-
-.hero-float {
-  animation: hero-float 7s ease-in-out infinite;
-}
-
-.hero-float-slow {
-  animation-duration: 9s;
-}
-
-.hero-float-delay-1 {
-  animation-delay: -1.8s;
-}
-
-.hero-float-delay-2 {
-  animation-delay: -3.4s;
-}
-
-.hero-float-delay-3 {
-  animation-delay: -5s;
-}
-
-.hero-float-delay-4 {
-  animation-delay: -2.6s;
-}
-
-.hero-glow {
-  animation: hero-glow 5.5s ease-in-out infinite;
-}
-
-.hero-pulse {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: hero-pulse 2.8s ease-in-out infinite;
-}
-
-.hero-dash {
-  stroke-dasharray: 7 11;
-  animation: hero-dash 5.5s linear infinite;
-}
-
-.hero-dash-slow {
-  animation-duration: 8s;
-}
-
-.hero-progress {
-  transform-origin: left;
-  animation: hero-progress 4.5s ease-in-out infinite;
-}
-
 /* ---------------------------------------------------------------------------
- * Branded route loading state: staggered wordmark, accent dot, and progress
- * line. The reduced-motion fallback below keeps a static, readable lockup.
+ * Motion policy
+ *
+ * - Movement uses transform and opacity only.
+ * - Decorative/loading motion is disabled under prefers-reduced-motion.
+ * - Essential state feedback (hover, focus, active, error, success) remains
+ *   available and is never globally suppressed.
  * ------------------------------------------------------------------------- */
 
-@keyframes brand-loader-letter-in {
+@keyframes brand-loader-fade {
   from {
     opacity: 0;
-    transform: translateY(0.4em);
-    filter: blur(6px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
-    filter: blur(0);
-  }
-}
-
-@keyframes brand-loader-dot-pulse {
-  0%,
-  100% {
-    opacity: 0.35;
-    transform: scale(0.75);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.2);
   }
 }
 
@@ -314,81 +143,147 @@ body {
   }
 }
 
-@keyframes brand-loader-glow-pulse {
+@keyframes skeleton-pulse {
   0%,
   100% {
-    opacity: 0.45;
-    transform: scale(0.94);
+    opacity: 1;
   }
   50% {
-    opacity: 0.85;
-    transform: scale(1.06);
+    opacity: 0.55;
   }
 }
 
-.brand-loader-letter {
-  animation: brand-loader-letter-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+@keyframes nav-indicator-in {
+  from {
+    opacity: 0;
+    transform: scaleX(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: scaleX(1);
+  }
 }
 
-.brand-loader-dot {
-  animation: brand-loader-dot-pulse 1.4s ease-in-out infinite;
+@keyframes mobile-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes results-fade-in {
+  from {
+    opacity: 0.96;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes error-banner-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes success-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes success-check-in {
+  from {
+    transform: scale(0.92);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+.brand-loader-lockup {
+  animation: brand-loader-fade var(--motion-base) var(--ease-out) both;
 }
 
 .brand-loader-progress {
-  animation: brand-loader-sweep 1.8s ease-in-out infinite;
-  will-change: transform;
+  animation: brand-loader-sweep 1.4s var(--ease-standard) infinite;
 }
 
-.brand-loader-glow {
-  animation: brand-loader-glow-pulse 3.4s ease-in-out infinite;
+.skeleton-pulse {
+  animation: skeleton-pulse 1.6s var(--ease-standard) infinite;
+}
+
+.nav-indicator {
+  transform-origin: center;
+  animation: nav-indicator-in var(--motion-base) var(--ease-out) both;
+}
+
+.mobile-nav-enter {
+  animation: mobile-menu-in var(--motion-base) var(--ease-out) both;
+}
+
+.results-fade-in {
+  animation: results-fade-in var(--motion-base) var(--ease-standard) both;
+}
+
+.error-banner-enter {
+  animation: error-banner-in var(--motion-base) var(--ease-out) both;
+}
+
+.success-panel-enter {
+  animation: success-panel-in var(--motion-enter) var(--ease-out) both;
+}
+
+.success-check-enter {
+  animation: success-check-in 200ms var(--ease-out) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-rise,
-  .hero-visual-in {
+  .brand-loader-lockup {
     animation: none;
     opacity: 1;
-    transform: none;
-  }
-
-  .hero-float,
-  .hero-glow,
-  .hero-pulse,
-  .hero-dash,
-  .hero-progress {
-    animation: none !important;
-  }
-
-  .hero-stage,
-  .hero-layer {
-    transform: none !important;
-  }
-
-  .brand-loader-letter {
-    animation: none;
-    opacity: 1;
-    transform: none;
-    filter: none;
-  }
-
-  .brand-loader-dot,
-  .brand-loader-progress,
-  .brand-loader-glow {
-    animation: none !important;
-  }
-
-  .brand-loader-dot {
-    opacity: 1;
-    transform: none;
   }
 
   .brand-loader-progress {
+    animation: none;
+    transform: none;
     width: 100%;
+  }
+
+  .skeleton-pulse {
+    animation: none;
+    opacity: 1;
+  }
+
+  .nav-indicator,
+  .mobile-nav-enter {
+    animation: none;
+    opacity: 1;
     transform: none;
   }
 
-  .brand-loader-glow {
-    opacity: 0.6;
+  .results-fade-in {
+    animation: none;
+    opacity: 1;
+  }
+
+  .error-banner-enter,
+  .success-panel-enter,
+  .success-check-enter {
+    animation: none;
+    opacity: 1;
     transform: none;
   }
 }

@@ -10,13 +10,15 @@ describe("LoadingSpinner", () => {
 
     assert.match(html, /role="status"/);
     assert.match(html, /aria-live="polite"/);
+    assert.match(html, /aria-busy="true"/);
     assert.match(html, /Loading content…/);
   });
 
-  it("hides the spinning ring from assistive technology", () => {
+  it("hides the spinning ring from assistive technology and disables rotation for reduced motion", () => {
     const html = renderToStaticMarkup(<LoadingSpinner />);
 
     assert.match(html, /aria-hidden="true"/);
     assert.match(html, /animate-spin/);
+    assert.match(html, /motion-reduce:animate-none/);
   });
 });

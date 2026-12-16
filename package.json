@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "vercel-build": "prisma generate && node scripts/check-migrations.mjs && node scripts/deploy-migrations.mjs && next build",
+    "vercel-build": "prisma generate && node scripts/check-migrations.mjs && next build",
     "start": "next start",
     "postinstall": "prisma generate",
     "lint": "eslint",

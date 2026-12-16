@@ -7,6 +7,7 @@ import { Badge, ButtonLink, Card, Container } from "@/components/ui";
 import { ProjectCover } from "@/components/public/ProjectCover";
 import { ProjectGallery } from "@/components/public/ProjectGallery";
 import { ProseText } from "@/components/public/ProseText";
+import { LoadingRegion, Skeleton } from "@/components/ui/Skeleton";
 import { publicMediaPath } from "@/lib/media/public-url";
 import { projectTypeLabel } from "@/lib/portfolio-labels";
 import { buildPageMetadata } from "@/lib/seo";
@@ -18,23 +19,23 @@ interface ProjectDetailPageProps {
 
 function ProjectDetailSkeleton() {
   return (
-    <div className="animate-pulse" aria-hidden="true">
-      <div className="mb-6 h-4 w-32 rounded bg-slate-100" />
+    <LoadingRegion label="Loading project case study…">
+      <Skeleton className="mb-6 h-4 w-32 rounded bg-slate-100" />
       <div className="mb-4 flex gap-2">
-        <div className="h-5 w-24 rounded-full bg-slate-100" />
-        <div className="h-5 w-24 rounded-full bg-slate-100" />
+        <Skeleton className="h-5 w-24 rounded-full bg-slate-100" />
+        <Skeleton className="h-5 w-24 rounded-full bg-slate-100" />
       </div>
-      <div className="mb-4 h-10 w-3/4 rounded bg-slate-100" />
-      <div className="mb-8 h-4 w-full max-w-2xl rounded bg-slate-100" />
-      <div className="mb-12 aspect-[16/9] w-full rounded-xl bg-slate-100" />
+      <Skeleton className="mb-4 h-10 w-3/4 rounded bg-slate-100" />
+      <Skeleton className="mb-8 h-4 w-full max-w-2xl rounded bg-slate-100" />
+      <Skeleton className="mb-12 aspect-[16/9] w-full rounded-xl bg-slate-100" />
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
-          <div className="h-48 rounded-xl bg-slate-100" />
-          <div className="h-36 rounded-xl bg-slate-100" />
+          <Skeleton className="h-48 rounded-xl bg-slate-100" />
+          <Skeleton className="h-36 rounded-xl bg-slate-100" />
         </div>
-        <div className="h-64 rounded-xl bg-slate-100" />
+        <Skeleton className="h-64 rounded-xl bg-slate-100" />
       </div>
-    </div>
+    </LoadingRegion>
   );
 }
 
@@ -60,7 +61,7 @@ async function ProjectDetailContent({ params }: ProjectDetailPageProps) {
       <div className="max-w-3xl">
         <Link
           href="/portfolio"
-          className="mb-6 inline-block text-sm font-semibold text-brand hover:text-brand-hover"
+          className="mb-6 inline-block text-sm font-semibold text-brand transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] hover:text-brand-hover focus-visible:text-brand-hover active:text-brand-dark"
         >
           &larr; Back to Portfolio
         </Link>
@@ -230,9 +231,15 @@ async function ProjectDetailContent({ params }: ProjectDetailPageProps) {
                     href={project.liveDemoUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="block text-sm font-medium text-brand hover:underline"
+                    className="group/link flex w-fit items-center gap-1 text-sm font-medium text-brand transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] hover:text-brand-hover hover:underline focus-visible:text-brand-hover active:text-brand-dark"
                   >
-                    Visit Live Demo &rarr;
+                    Visit Live Demo
+                    <span
+                      aria-hidden="true"
+                      className="transition-[translate] duration-[var(--motion-fast)] ease-[var(--ease-out)] motion-safe:group-hover/link:translate-x-0.5 motion-safe:group-focus-visible/link:translate-x-0.5"
+                    >
+                      &rarr;
+                    </span>
                   </a>
                 )}
                 {project.repositoryUrl && (
@@ -240,9 +247,15 @@ async function ProjectDetailContent({ params }: ProjectDetailPageProps) {
                     href={project.repositoryUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="block text-sm font-medium text-brand hover:underline"
+                    className="group/link flex w-fit items-center gap-1 text-sm font-medium text-brand transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] hover:text-brand-hover hover:underline focus-visible:text-brand-hover active:text-brand-dark"
                   >
-                    View Public Repository &rarr;
+                    View Public Repository
+                    <span
+                      aria-hidden="true"
+                      className="transition-[translate] duration-[var(--motion-fast)] ease-[var(--ease-out)] motion-safe:group-hover/link:translate-x-0.5 motion-safe:group-focus-visible/link:translate-x-0.5"
+                    >
+                      &rarr;
+                    </span>
                   </a>
                 )}
               </div>

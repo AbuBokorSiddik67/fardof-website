@@ -1,13 +1,25 @@
 import { z } from "zod";
 
 const PLACEHOLDER_AUTH_SECRET = "replace-with-a-long-random-secret";
+const LOOPBACK_HOSTNAMES = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+function isHttpUrl(value: string): boolean {
+  try {
+    const { protocol } = new URL(value);
+    return protocol === "http:" || protocol === "https:";
+  } catch {
+    return false;
+  }
+}
 
 const serverEnvSchema = z
   .object({
     NODE_ENV: z
       .enum(["development", "test", "production"])
       .default("development"),
-    APP_URL: z.url("APP_URL must be a valid URL"),
+    APP_URL: z
+      .url("APP_URL must be a valid URL")
+      .refine(isHttpUrl, "APP_URL must use http or https"),
     DATABASE_URL: z
       .string()
       .min(1, "DATABASE_URL is required")
@@ -30,6 +42,25 @@ const serverEnvSchema = z
         path: ["AUTH_SECRET"],
         message: "AUTH_SECRET must not use the placeholder value in production",
       });
+    }
+
+    if (env.NODE_ENV === "production") {
+      try {
+        const appUrl = new URL(env.APP_URL);
+
+        if (
+          appUrl.protocol !== "https:" &&
+          !LOOPBACK_HOSTNAMES.has(appUrl.hostname)
+        ) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["APP_URL"],
+            message: "APP_URL must use HTTPS in production",
+          });
+        }
+      } catch {
+        // The base APP_URL validator reports invalid URLs.
+      }
     }
   });
 

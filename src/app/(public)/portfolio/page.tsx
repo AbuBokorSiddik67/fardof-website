@@ -1,10 +1,11 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
-import Link from "next/link";
 
 import { Container, SectionHeading } from "@/components/ui";
 import { EmptyState } from "@/components/public/EmptyState";
+import { PortfolioFilterLink } from "@/components/public/PortfolioFilterLink";
 import { PublicProjectCard } from "@/components/public/PublicProjectCard";
+import { LoadingRegion, Skeleton } from "@/components/ui/Skeleton";
 import { buildPageMetadata } from "@/lib/seo";
 import { slugSchema } from "@/lib/validation/slugs";
 import {
@@ -33,26 +34,26 @@ function readSingleValue(value: string | string[] | undefined): string | undefin
 
 function PortfolioSkeleton() {
   return (
-    <div aria-hidden="true">
+    <LoadingRegion label="Loading portfolio projects…">
       <div className="mb-8 flex flex-wrap gap-2">
         {[0, 1, 2, 3].map((item) => (
-          <div key={item} className="h-10 w-28 animate-pulse rounded-lg bg-slate-100" />
+          <Skeleton key={item} className="h-10 w-28 rounded-lg bg-slate-100" />
         ))}
       </div>
       <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
         {[0, 1, 2].map((item) => (
           <div
             key={item}
-            className="animate-pulse rounded-xl border border-slate-200 bg-white p-6"
+            className="rounded-xl border border-slate-200 bg-white p-6"
           >
-            <div className="mb-5 h-44 rounded-lg bg-slate-100" />
-            <div className="mb-3 h-5 w-2/3 rounded bg-slate-100" />
-            <div className="mb-2 h-4 w-full rounded bg-slate-100" />
-            <div className="h-4 w-5/6 rounded bg-slate-100" />
+            <Skeleton className="mb-5 h-44 rounded-lg bg-slate-100" />
+            <Skeleton className="mb-3 h-5 w-2/3 rounded bg-slate-100" />
+            <Skeleton className="mb-2 h-4 w-full rounded bg-slate-100" />
+            <Skeleton className="h-4 w-5/6 rounded bg-slate-100" />
           </div>
         ))}
       </div>
-    </div>
+    </LoadingRegion>
   );
 }
 
@@ -78,31 +79,18 @@ async function PortfolioContent({ searchParams }: PortfolioPageProps) {
       <nav aria-label="Filter projects by category" className="mb-4">
         <ul className="flex flex-wrap gap-2">
           <li>
-            <Link
-              href="/portfolio"
-              aria-current={categorySlug ? undefined : "page"}
-              className={`inline-flex items-center rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
-                categorySlug
-                  ? "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                  : "bg-brand text-white"
-              }`}
-            >
+            <PortfolioFilterLink href="/portfolio" active={!categorySlug}>
               All projects
-            </Link>
+            </PortfolioFilterLink>
           </li>
           {categories.map((category) => {
             const isActive = category.slug === categorySlug;
 
             return (
               <li key={category.id}>
-                <Link
+                <PortfolioFilterLink
                   href={`/portfolio?category=${encodeURIComponent(category.slug)}`}
-                  aria-current={isActive ? "page" : undefined}
-                  className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
-                    isActive
-                      ? "bg-brand text-white"
-                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                  }`}
+                  active={isActive}
                 >
                   {category.name}
                   <span
@@ -114,7 +102,7 @@ async function PortfolioContent({ searchParams }: PortfolioPageProps) {
                   >
                     {category.projectCount}
                   </span>
-                </Link>
+                </PortfolioFilterLink>
               </li>
             );
           })}
@@ -128,26 +116,31 @@ async function PortfolioContent({ searchParams }: PortfolioPageProps) {
       </p>
 
       {projects.items.length > 0 ? (
-        <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
+        <div
+          key={categorySlug ?? "all"}
+          className="results-fade-in grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3"
+        >
           {projects.items.map((project) => (
             <PublicProjectCard key={project.id} project={project} />
           ))}
         </div>
       ) : (
-        <EmptyState
-          title={
-            categorySlug
-              ? "No projects in this category"
-              : "No published projects yet"
-          }
-          description={
-            categorySlug
-              ? "No published projects currently match this category filter. Try another category or view all projects."
-              : "Published case studies will appear here as work is completed and approved for publication."
-          }
-          actionLabel={categorySlug ? "View all projects" : "Contact us"}
-          actionHref={categorySlug ? "/portfolio" : "/contact"}
-        />
+        <div key={`empty-${categorySlug ?? "all"}`} className="results-fade-in">
+          <EmptyState
+            title={
+              categorySlug
+                ? "No projects in this category"
+                : "No published projects yet"
+            }
+            description={
+              categorySlug
+                ? "No published projects currently match this category filter. Try another category or view all projects."
+                : "Published case studies will appear here as work is completed and approved for publication."
+            }
+            actionLabel={categorySlug ? "View all projects" : "Contact us"}
+            actionHref={categorySlug ? "/portfolio" : "/contact"}
+          />
+        </div>
       )}
     </>
   );

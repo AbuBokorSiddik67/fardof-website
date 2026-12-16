@@ -14,14 +14,17 @@ describe("BrandLoading", () => {
 
     assert.match(html, /role="status"/);
     assert.match(html, /aria-live="polite"/);
+    assert.match(html, /aria-busy="true"/);
     assert.match(html, new RegExp(`${BRAND.name} — Loading content…`));
   });
 
-  it("hides the animated wordmark from assistive technology", () => {
+  it("hides the simplified animated wordmark from assistive technology", () => {
     const html = renderToStaticMarkup(<BrandLoading />);
 
     assert.match(html, /aria-hidden="true"/);
-    assert.match(html, /brand-loader-letter/);
+    assert.match(html, /brand-loader-lockup/);
     assert.match(html, /brand-loader-progress/);
+    assert.doesNotMatch(html, /brand-loader-letter/);
+    assert.match(html, new RegExp(BRAND.name));
   });
 });

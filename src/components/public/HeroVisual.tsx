@@ -1,7 +1,3 @@
-"use client";
-
-import { useEffect, useRef } from "react";
-
 import { BRAND } from "@/lib/brand";
 
 const BRAND_RED = BRAND.primaryColor;
@@ -34,82 +30,22 @@ const PIPELINE_STAGES = [
 ] as const;
 
 /**
- * Decorative hero illustration. Renders as an aria-hidden client component so
- * the pointer parallax never affects the accessible content of the hero.
+ * Decorative hero illustration. Rendered statically on the server and hidden
+ * from assistive technology so it never competes with the hero copy.
  */
 export function HeroVisual() {
-  const visualRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const element = visualRef.current;
-    if (!element) return;
-
-    const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let frame = 0;
-    let targetX = 0;
-    let targetY = 0;
-    let currentX = 0;
-    let currentY = 0;
-
-    const renderFrame = () => {
-      currentX += (targetX - currentX) * 0.09;
-      currentY += (targetY - currentY) * 0.09;
-
-      element.style.setProperty("--hero-px", currentX.toFixed(3));
-      element.style.setProperty("--hero-py", currentY.toFixed(3));
-
-      if (
-        Math.abs(targetX - currentX) > 0.002 ||
-        Math.abs(targetY - currentY) > 0.002
-      ) {
-        frame = window.requestAnimationFrame(renderFrame);
-      } else {
-        frame = 0;
-      }
-    };
-
-    const startFrame = () => {
-      if (!frame) frame = window.requestAnimationFrame(renderFrame);
-    };
-
-    const handlePointerMove = (event: PointerEvent) => {
-      if (motionQuery.matches || event.pointerType !== "mouse") return;
-
-      const rect = element.getBoundingClientRect();
-      targetX = ((event.clientX - rect.left) / rect.width - 0.5) * 2;
-      targetY = ((event.clientY - rect.top) / rect.height - 0.5) * 2;
-      startFrame();
-    };
-
-    const handlePointerLeave = () => {
-      targetX = 0;
-      targetY = 0;
-      startFrame();
-    };
-
-    element.addEventListener("pointermove", handlePointerMove, { passive: true });
-    element.addEventListener("pointerleave", handlePointerLeave, { passive: true });
-
-    return () => {
-      window.cancelAnimationFrame(frame);
-      element.removeEventListener("pointermove", handlePointerMove);
-      element.removeEventListener("pointerleave", handlePointerLeave);
-    };
-  }, []);
-
   return (
     <div
-      ref={visualRef}
       aria-hidden="true"
       className="relative mx-auto w-full max-w-[35rem] select-none lg:max-w-none"
     >
       <div className="pointer-events-none absolute inset-0">
-        <div className="hero-glow absolute -right-4 top-6 h-52 w-52 rounded-full bg-brand/15 blur-3xl" />
+        <div className="absolute -right-4 top-6 h-52 w-52 rounded-full bg-brand/15 blur-3xl" />
         <div className="absolute -bottom-4 left-2 h-40 w-40 rounded-full bg-slate-900/5 blur-3xl" />
       </div>
 
-      <div className="hero-visual-in relative aspect-square w-full [perspective:1200px] sm:aspect-[1.08/1]">
-        <div className="hero-stage absolute inset-0">
+      <div className="relative aspect-square w-full sm:aspect-[1.08/1]">
+        <div className="absolute inset-0">
           <div className="absolute inset-2 rounded-[2.5rem] border border-slate-200/80 bg-gradient-to-br from-white via-slate-50/90 to-brand-soft/70 shadow-[0_34px_90px_-52px_rgba(15,23,42,0.45)]" />
           <div className="hero-surface absolute inset-0 rounded-[2.25rem]" />
           <div className="absolute left-1/2 top-1/2 h-[82%] w-[82%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-slate-200/80" />
@@ -132,29 +68,29 @@ export function HeroVisual() {
               d="M126 344C182 300 214 236 306 206C370 185 422 166 478 116"
               stroke="url(#hero-path-gradient)"
               strokeWidth="1.6"
-              className="hero-dash"
+              strokeDasharray="7 11"
             />
             <path
               d="M320 330C356 306 366 258 402 224"
               stroke={BRAND_RED}
               strokeOpacity="0.26"
               strokeWidth="1.4"
-              className="hero-dash hero-dash-slow"
+              strokeDasharray="7 11"
             />
             <path
               d="M190 366C210 400 250 420 300 430"
               stroke="#0F172A"
               strokeOpacity="0.16"
               strokeWidth="1.4"
-              className="hero-dash hero-dash-slow"
+              strokeDasharray="7 11"
             />
             <circle cx="478" cy="116" r="3" fill={BRAND_RED} fillOpacity="0.55" />
             <circle cx="126" cy="344" r="2.5" fill="#0F172A" fillOpacity="0.35" />
           </svg>
 
           {/* Neural engine card */}
-          <div className="hero-layer hero-depth-2 absolute left-[1%] top-[15%] w-[55%]">
-            <div className="hero-float hero-float-delay-1 hero-glass rounded-2xl p-2.5 sm:p-4">
+          <div className="absolute left-[1%] top-[15%] w-[55%]">
+            <div className="hero-glass rounded-2xl p-2.5 sm:p-4">
               <div className="flex items-start justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-2">
                   <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand sm:h-7 sm:w-7">
@@ -195,9 +131,9 @@ export function HeroVisual() {
                   stroke={BRAND_RED}
                   strokeOpacity="0.4"
                   strokeWidth="1.4"
-                  className="hero-dash hero-dash-slow"
+                  strokeDasharray="7 11"
                 />
-                {NETWORK_NODES.map((node, index) => (
+                {NETWORK_NODES.map((node) => (
                   <g key={`${node.x}-${node.y}`}>
                     {node.accent && (
                       <circle
@@ -205,8 +141,7 @@ export function HeroVisual() {
                         cy={node.y}
                         r={7}
                         fill={BRAND_RED}
-                        className="hero-pulse"
-                        style={{ animationDelay: `${index * 0.45}s` }}
+                        fillOpacity={0.35}
                       />
                     )}
                     <circle
@@ -229,11 +164,11 @@ export function HeroVisual() {
           </div>
 
           {/* Cloud security card */}
-          <div className="hero-layer hero-depth-3 absolute right-0 top-[2%] w-[43%]">
-            <div className="hero-float hero-float-slow hero-float-delay-2 hero-glass rounded-2xl p-2.5 sm:p-4">
+          <div className="absolute right-0 top-[2%] w-[43%]">
+            <div className="hero-glass rounded-2xl p-2.5 sm:p-4">
               <div className="flex items-center gap-2">
                 <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand sm:h-9 sm:w-9">
-                  <span className="hero-glow absolute inset-0 rounded-xl bg-brand/10" />
+                  <span className="absolute inset-0 rounded-xl bg-brand/10" />
                   <svg className="relative h-4 w-4 sm:h-5 sm:w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">
                     <path d="M17.5 19a4.5 4.5 0 1 0-1.1-8.9A6 6 0 0 0 4.7 12.3 3.5 3.5 0 0 0 5 19h12.5Z" />
                     <rect x="9.3" y="12.2" width="5.4" height="4.4" rx="1" />
@@ -260,8 +195,8 @@ export function HeroVisual() {
           </div>
 
           {/* Deployment code card */}
-          <div className="hero-layer hero-depth-4 absolute bottom-[3%] right-[1%] w-[50%]">
-            <div className="hero-float hero-float-delay-3 hero-glass rounded-2xl p-2.5 sm:p-3.5">
+          <div className="absolute bottom-[3%] right-[1%] w-[50%]">
+            <div className="hero-glass rounded-2xl p-2.5 sm:p-3.5">
               <div className="mb-1.5 flex items-center gap-1.5">
                 <span className="h-1.5 w-1.5 rounded-full bg-brand" />
                 <span className="h-1.5 w-1.5 rounded-full bg-amber-300" />
@@ -287,8 +222,8 @@ export function HeroVisual() {
           </div>
 
           {/* Automation pipeline card */}
-          <div className="hero-layer hero-depth-2 absolute bottom-[7%] left-[2%] hidden w-[38%] sm:block">
-            <div className="hero-float hero-float-slow hero-float-delay-4 hero-glass rounded-2xl p-3">
+          <div className="absolute bottom-[7%] left-[2%] hidden w-[38%] sm:block">
+            <div className="hero-glass rounded-2xl p-3">
               <div className="flex items-center justify-between">
                 <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-slate-900">
                   Data pipeline
@@ -298,18 +233,15 @@ export function HeroVisual() {
                 </span>
               </div>
               <div className="mt-2 space-y-1.5">
-                {PIPELINE_STAGES.map((stage, index) => (
+                {PIPELINE_STAGES.map((stage) => (
                   <div key={stage.label} className="flex items-center gap-2">
                     <span className="w-10 text-[7px] font-medium uppercase tracking-wide text-slate-500">
                       {stage.label}
                     </span>
                     <span className="h-1 flex-1 overflow-hidden rounded-full bg-slate-100">
                       <span
-                        className={`hero-progress block h-full rounded-full ${stage.color}`}
-                        style={{
-                          width: stage.width,
-                          animationDelay: `${index * 0.5}s`,
-                        }}
+                        className={`block h-full rounded-full ${stage.color}`}
+                        style={{ width: stage.width }}
                       />
                     </span>
                   </div>

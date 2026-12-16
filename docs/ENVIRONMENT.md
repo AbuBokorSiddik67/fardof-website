@@ -74,13 +74,27 @@ MEDIA_STORAGE_DIR="./storage/media"
 ```
 
 - When a Blob store is configured, uploads, reads, and deletes use private
-  Vercel Blob objects. Media is still served only through `/media/[...key]`,
-  which validates the storage key and checks the persisted media record.
+  Vercel Blob objects. Media is served only through `/media/[...key]`, which
+  validates the storage key, checks the persisted media record, and enforces
+  visibility. Assets referenced by currently published portfolio content are
+  public; unused, draft, archived, undisclosed, and future-dated assets require
+  an authenticated admin with `media.read`.
 - When no Blob store is configured, files are written to
   `<project>/storage/media`, which is gitignored. This fallback must not be used
   on Vercel because the function filesystem is not persistent.
 - Uploads are validated by content signature and size on the server. SVG is
   rejected because it can carry executable content.
+- Production builds require an HTTPS `APP_URL` outside loopback hosts; Preview
+  deployments must use a separate Blob store and database from Production.
+
+## Database migrations
+
+Vercel builds do not apply migrations. Review migration SQL, take a backup,
+and apply pending migrations through the protected production migrations
+workflow (`.github/workflows/production-migrations.yml`) or explicitly with
+`DIRECT_DATABASE_URL="postgresql://...direct..." pnpm db:deploy` before
+deploying code that depends on the new schema. See
+`docs/VERCEL_DEPLOYMENT.md` for the release sequence.
 
 ## Automated test configuration
 

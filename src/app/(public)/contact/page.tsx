@@ -3,6 +3,7 @@ import { connection } from "next/server";
 
 import { Card, Container, SectionHeading } from "@/components/ui";
 import { InquiryForm } from "@/components/forms/InquiryForm";
+import { LoadingRegion, Skeleton } from "@/components/ui/Skeleton";
 import { buildPageMetadata } from "@/lib/seo";
 import { listPublicServices } from "@/modules/services/application/public-service-queries";
 
@@ -16,19 +17,21 @@ export const metadata = buildPageMetadata({
 function InquiryFormSkeleton() {
   return (
     <Card className="p-8">
-      <div className="animate-pulse space-y-6" aria-hidden="true">
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-          <div className="h-16 rounded bg-slate-100" />
-          <div className="h-16 rounded bg-slate-100" />
+      <LoadingRegion label="Loading contact form…">
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+            <Skeleton className="h-16 rounded bg-slate-100" />
+            <Skeleton className="h-16 rounded bg-slate-100" />
+          </div>
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+            <Skeleton className="h-16 rounded bg-slate-100" />
+            <Skeleton className="h-16 rounded bg-slate-100" />
+          </div>
+          <Skeleton className="h-16 rounded bg-slate-100" />
+          <Skeleton className="h-32 rounded bg-slate-100" />
+          <Skeleton className="h-11 w-40 rounded bg-slate-100" />
         </div>
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-          <div className="h-16 rounded bg-slate-100" />
-          <div className="h-16 rounded bg-slate-100" />
-        </div>
-        <div className="h-16 rounded bg-slate-100" />
-        <div className="h-32 rounded bg-slate-100" />
-        <div className="h-11 w-40 rounded bg-slate-100" />
-      </div>
+      </LoadingRegion>
     </Card>
   );
 }
@@ -74,7 +77,9 @@ export default function ContactPage() {
                   <span className="block font-semibold text-slate-900">
                     General Inquiries
                   </span>
-                  <p>inquiries@fardof.example.com</p>
+                  <p className="wrap-anywhere">
+                    inquiries@fardof.example.com
+                  </p>
                 </div>
                 <div>
                   <span className="block font-semibold text-slate-900">

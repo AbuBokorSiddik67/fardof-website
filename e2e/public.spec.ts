@@ -74,8 +74,14 @@ test.describe("public website", () => {
 
     await expect(page.getByText("4 published projects.")).toBeVisible();
 
-    await page
-      .getByRole("navigation", { name: "Filter projects by category" })
+    const filters = page.getByRole("navigation", {
+      name: "Filter projects by category",
+    });
+    await expect(
+      filters.getByRole("link", { name: "All projects" }),
+    ).toHaveAttribute("aria-current", "page");
+
+    await filters
       .getByRole("link", { name: /^AI Engineering & Automation/ })
       .click();
     await page.waitForURL(/category=ai-engineering-automation/);
@@ -84,15 +90,24 @@ test.describe("public website", () => {
       page.getByText("1 published project in AI Engineering & Automation."),
     ).toBeVisible();
     await expect(
+      filters.getByRole("link", { name: /^AI Engineering & Automation/ }),
+    ).toHaveAttribute("aria-current", "page");
+    await expect(
+      filters.getByRole("link", { name: "All projects" }),
+    ).not.toHaveAttribute("aria-current", "page");
+    await expect(
       page.getByRole("link", { name: "AI Document Intelligence Engine" }),
     ).toBeVisible();
     await expect(
       page.getByRole("link", { name: "Academic Management Platform" }),
     ).toHaveCount(0);
 
-    await page.getByRole("link", { name: "All projects" }).click();
+    await filters.getByRole("link", { name: "All projects" }).click();
     await page.waitForURL(/\/portfolio$/);
     await expect(page.getByText("4 published projects.")).toBeVisible();
+    await expect(
+      filters.getByRole("link", { name: "All projects" }),
+    ).toHaveAttribute("aria-current", "page");
   });
 
   test("project detail renders the complete case study", async ({ page }) => {

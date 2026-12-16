@@ -35,6 +35,31 @@ test.describe("responsive layout", () => {
     });
   }
 
+  test("public routes do not overflow at 200% text-only zoom", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+
+    for (const path of PUBLIC_ROUTES) {
+      await page.goto(path);
+      await page.waitForLoadState("networkidle");
+      await page.evaluate(() => {
+        document.documentElement.style.fontSize = "200%";
+      });
+
+      const overflow = await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      );
+
+      expect(
+        overflow,
+        `${path} overflows horizontally at 200% text zoom by ${overflow}px`,
+      ).toBeLessThanOrEqual(1);
+    }
+  });
+
   test("mobile navigation is keyboard operable", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");

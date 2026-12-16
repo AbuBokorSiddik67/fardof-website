@@ -144,6 +144,7 @@ test("Super Admin can create, edit, archive, and publish-block a project case st
 
 test("Super Admin can unpublish, feature, unfeature, and republish seeded work", async ({
   page,
+  browser,
 }) => {
   await page.goto("/admin/portfolio?q=Academic+Management+Platform");
   await page.getByRole("link", { name: "Edit", exact: true }).click();
@@ -165,46 +166,67 @@ test("Super Admin can unpublish, feature, unfeature, and republish seeded work",
     page.getByRole("status").filter({ hasText: "Image uploaded." }),
   ).toBeVisible();
 
-  await page.goto(editUrl.replace(/\/edit$/, "/images"));
-  await page.locator("#mediaAssetId").selectOption({ label: "e2e-cover.png — E2E cover image" });
-  await page.locator("#altText").fill("E2E cover image for the academic platform");
-  await page.getByRole("checkbox", { name: "Use as the project cover image" }).check();
-  await page.getByRole("button", { name: "Add image" }).click();
-  await expect(
-    page.getByRole("status").filter({ hasText: "Image added." }),
-  ).toBeVisible();
-  await expect(
-    page.getByText("Cover image", { exact: true }).first(),
-  ).toBeVisible();
+  const mediaSource = await page
+    .getByAltText("E2E cover image")
+    .getAttribute("src");
+  expect(mediaSource).toMatch(/^\/media\//);
+  const origin = new URL(page.url()).origin;
+  const mediaUrl = `${origin}${mediaSource}`;
 
-  await page.goto(editUrl);
-  await page.getByRole("button", { name: "Unfeature", exact: true }).click();
-  await expect(
-    page.getByRole("status").filter({ hasText: "Project status updated." }),
-  ).toBeVisible();
+  const anonymousContext = await browser.newContext({
+    storageState: { cookies: [], origins: [] },
+  });
+  try {
+    // Unused media is private to administrators even when its URL is known.
+    expect((await anonymousContext.request.get(mediaUrl)).status()).toBe(404);
+    expect((await page.request.get(mediaUrl)).status()).toBe(200);
 
-  await page.goto(editUrl);
-  await page.getByRole("button", { name: "Feature", exact: true }).click();
-  await expect(
-    page.getByRole("status").filter({ hasText: "Project status updated." }),
-  ).toBeVisible();
+    await page.goto(editUrl.replace(/\/edit$/, "/images"));
+    await page.locator("#mediaAssetId").selectOption({ label: "e2e-cover.png — E2E cover image" });
+    await page.locator("#altText").fill("E2E cover image for the academic platform");
+    await page.getByRole("checkbox", { name: "Use as the project cover image" }).check();
+    await page.getByRole("button", { name: "Add image" }).click();
+    await expect(
+      page.getByRole("status").filter({ hasText: "Image added." }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Cover image", { exact: true }).first(),
+    ).toBeVisible();
+    expect((await anonymousContext.request.get(mediaUrl)).status()).toBe(200);
 
-  await page.goto(editUrl);
-  await page.getByRole("button", { name: "Unpublish", exact: true }).click();
-  await expect(
-    page.getByRole("status").filter({ hasText: "Project status updated." }),
-  ).toBeVisible();
-  await expectNotPublished(page, "/portfolio/academic-management-platform");
+    await page.goto(editUrl);
+    await page.getByRole("button", { name: "Unfeature", exact: true }).click();
+    await expect(
+      page.getByRole("status").filter({ hasText: "Project status updated." }),
+    ).toBeVisible();
 
-  await page.goto(editUrl);
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
-  await expect(
-    page.getByRole("status").filter({ hasText: "Project status updated." }),
-  ).toBeVisible();
-  await page.goto("/portfolio/academic-management-platform");
-  await expect(
-    page.getByRole("heading", { level: 1, name: "Academic Management Platform" }),
-  ).toBeVisible();
+    await page.goto(editUrl);
+    await page.getByRole("button", { name: "Feature", exact: true }).click();
+    await expect(
+      page.getByRole("status").filter({ hasText: "Project status updated." }),
+    ).toBeVisible();
+
+    await page.goto(editUrl);
+    await page.getByRole("button", { name: "Unpublish", exact: true }).click();
+    await expect(
+      page.getByRole("status").filter({ hasText: "Project status updated." }),
+    ).toBeVisible();
+    await expectNotPublished(page, "/portfolio/academic-management-platform");
+    expect((await anonymousContext.request.get(mediaUrl)).status()).toBe(404);
+
+    await page.goto(editUrl);
+    await page.getByRole("button", { name: "Publish", exact: true }).click();
+    await expect(
+      page.getByRole("status").filter({ hasText: "Project status updated." }),
+    ).toBeVisible();
+    await page.goto("/portfolio/academic-management-platform");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Academic Management Platform" }),
+    ).toBeVisible();
+    expect((await anonymousContext.request.get(mediaUrl)).status()).toBe(200);
+  } finally {
+    await anonymousContext.close();
+  }
 });
 
 test("Super Admin can review an inquiry, update its status, and see audit events", async ({

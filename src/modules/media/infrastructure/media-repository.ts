@@ -1,4 +1,4 @@
-import type { Prisma } from "@generated/prisma/client";
+import { ContentStatus, type Prisma } from "@generated/prisma/client";
 import { prisma } from "@/lib/db";
 import type {
   AdminMediaAssetListItem,
@@ -26,13 +26,58 @@ export async function findMediaAssetById(
   });
 }
 
+export interface MediaAssetDeliveryRecord extends MediaAssetSummary {
+  isPublic: boolean;
+}
+
+function publicProjectWhere(now: Date): Prisma.ProjectWhereInput {
+  return {
+    status: ContentStatus.PUBLISHED,
+    publishedAt: { not: null, lte: now },
+  };
+}
+
+/**
+ * Resolves a stored media asset for delivery and determines whether anonymous
+ * visitors may access it. An asset is public only while it is referenced by a
+ * currently published project image, or by the approved client logo of a
+ * published project. Unused, draft, archived, future-dated, and undisclosed
+ * assets remain admin-only.
+ */
 export async function findMediaAssetByStorageKey(
   storageKey: string,
-): Promise<MediaAssetSummary | null> {
-  return prisma.mediaAsset.findUnique({
+  now: Date = new Date(),
+): Promise<MediaAssetDeliveryRecord | null> {
+  const row = await prisma.mediaAsset.findUnique({
     where: { storageKey },
-    select: mediaSummarySelect,
+    select: {
+      ...mediaSummarySelect,
+      _count: {
+        select: {
+          projectImages: {
+            where: { project: publicProjectWhere(now) },
+          },
+          projectLogos: {
+            where: {
+              ...publicProjectWhere(now),
+              clientDisclosureApproved: true,
+            },
+          },
+        },
+      },
+    },
   });
+
+  if (!row) {
+    return null;
+  }
+
+  const { _count, ...media } = row;
+
+  return {
+    ...media,
+    isPublic: _count.projectImages + _count.projectLogos > 0,
+  };
 }
 
 export interface MediaOption {

@@ -5,6 +5,8 @@ Security is part of the MVP, not a post-launch enhancement.
 ## Authentication
 - Use a maintained authentication solution and current official setup guidance.
 - Protect admin sessions with secure, HTTP-only, same-site cookies and HTTPS in production.
+- Server environment validation rejects non-HTTPS `APP_URL` values in production
+  except loopback hosts used for local/CI production builds.
 - Do not implement custom password hashing or cryptography.
 - Create the first Super Admin through a controlled setup process; never expose public registration.
 - The MVP uses Auth.js (NextAuth v5) with a credentials provider, Argon2id
@@ -44,7 +46,15 @@ Security is part of the MVP, not a post-launch enhancement.
   apply across all server instances.
 - Restrict upload MIME types, extensions, and sizes; validate files server-side.
 - Store media in controlled object storage, not a public writable local directory.
+- Serve media only through the visibility-checked `/media/[...key]` route:
+  published portfolio assets are public, while unused, draft, archived,
+  undisclosed, and future-dated assets require an authenticated admin with
+  `media.read` permission and are never shared-cached.
 - Use descriptive alt text and avoid exposing private media.
+- Preview environments must use separate database and Blob storage credentials
+  from Production; production migrations are applied only by the protected
+  production migrations workflow or an explicit operator command, never during
+  a Vercel build.
 
 ## Operations
 - Keep secrets in environment variables/secret manager; never commit `.env`.

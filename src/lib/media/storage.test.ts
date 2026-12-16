@@ -47,6 +47,9 @@ afterEach(async () => {
 test("selects Blob storage when a store or read-write token is configured", () => {
   assert.equal(isBlobStorageEnabled(), false);
 
+  process.env.BLOB_READ_WRITE_TOKEN = "vercel_blob_rw_...";
+  assert.equal(isBlobStorageEnabled(), false);
+
   process.env.BLOB_STORE_ID = "store_test";
   assert.equal(isBlobStorageEnabled(), true);
 

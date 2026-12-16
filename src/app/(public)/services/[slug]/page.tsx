@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 
 import { Badge, ButtonLink, Card, Container } from "@/components/ui";
 import { ProseText } from "@/components/public/ProseText";
+import { LoadingRegion, Skeleton } from "@/components/ui/Skeleton";
 import { buildPageMetadata } from "@/lib/seo";
 import { getPublicServiceBySlug } from "@/modules/services/application/public-service-queries";
 
@@ -14,13 +15,13 @@ interface ServiceDetailPageProps {
 
 function ServiceDetailSkeleton() {
   return (
-    <div className="max-w-3xl animate-pulse" aria-hidden="true">
-      <div className="mb-6 h-4 w-32 rounded bg-slate-100" />
-      <div className="mb-4 h-6 w-24 rounded bg-slate-100" />
-      <div className="mb-4 h-10 w-3/4 rounded bg-slate-100" />
-      <div className="mb-2 h-4 w-full rounded bg-slate-100" />
-      <div className="h-4 w-5/6 rounded bg-slate-100" />
-    </div>
+    <LoadingRegion label="Loading service details…" className="max-w-3xl">
+      <Skeleton className="mb-6 h-4 w-32 rounded bg-slate-100" />
+      <Skeleton className="mb-4 h-6 w-24 rounded bg-slate-100" />
+      <Skeleton className="mb-4 h-10 w-3/4 rounded bg-slate-100" />
+      <Skeleton className="mb-2 h-4 w-full rounded bg-slate-100" />
+      <Skeleton className="h-4 w-5/6 rounded bg-slate-100" />
+    </LoadingRegion>
   );
 }
 
@@ -38,7 +39,7 @@ async function ServiceDetail({ params }: ServiceDetailPageProps) {
       <div className="max-w-3xl">
         <Link
           href="/services"
-          className="mb-6 inline-block text-sm font-semibold text-brand hover:text-brand-hover"
+          className="mb-6 inline-block text-sm font-semibold text-brand transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] hover:text-brand-hover focus-visible:text-brand-hover active:text-brand-dark"
         >
           &larr; Back to Services
         </Link>

@@ -1,4 +1,4 @@
-# FARDOF Company Website — Final MVP Starter
+# FARDOF Company Website —> Final MVP Starter
 
 FARDOF is a professional hybrid technology company website with a custom admin CMS,
 portfolio/case studies, and inquiry management.

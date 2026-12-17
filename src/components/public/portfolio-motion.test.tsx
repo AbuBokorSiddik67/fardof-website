@@ -62,6 +62,41 @@ describe("ProjectCover", () => {
     assert.doesNotMatch(html, /<img/);
     assert.doesNotMatch(html, /scale-\[1\.02\]/);
   });
+
+  it("shows a safe live demo link in the cover slot when no image exists", () => {
+    const html = renderToStaticMarkup(
+      <ProjectCover
+        image={null}
+        title="Demo Project"
+        liveDemoUrl="https://demo.example.com/app"
+        zoomOnHover
+      />,
+    );
+
+    assert.match(html, /Live project/);
+    assert.match(html, /demo\.example\.com/);
+    assert.match(html, /href="https:\/\/demo\.example\.com\/app"/);
+    assert.match(html, /target="_blank"/);
+    assert.match(html, /rel="noopener noreferrer"/);
+    assert.match(html, /Visit live site/);
+    assert.doesNotMatch(html, /<iframe/);
+    assert.doesNotMatch(html, /scale-\[1\.02\]/);
+  });
+
+  it("does not render an unsafe live demo URL", () => {
+    const html = renderToStaticMarkup(
+      <ProjectCover
+        image={null}
+        title="Demo Project"
+        liveDemoUrl="javascript:alert(1)"
+      />,
+    );
+
+    assert.match(html, /aria-hidden="true"/);
+    assert.match(html, />DP</);
+    assert.doesNotMatch(html, /javascript:/);
+    assert.doesNotMatch(html, /Visit live site/);
+  });
 });
 
 describe("ProjectGallery", () => {

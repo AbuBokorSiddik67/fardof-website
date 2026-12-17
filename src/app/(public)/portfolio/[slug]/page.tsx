@@ -92,6 +92,7 @@ async function ProjectDetailContent({ params }: ProjectDetailPageProps) {
       <ProjectCover
         image={project.coverImage}
         title={project.title}
+        liveDemoUrl={project.liveDemoUrl}
         className="mt-10 mb-12 aspect-[16/9] w-full"
         sizes="(min-width: 1024px) 1024px, 100vw"
         priority

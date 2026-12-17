@@ -40,6 +40,21 @@ export const projectImageUpdateSchema = z.object({
   isCover: z.boolean().default(false),
 });
 
+/**
+ * Direct image upload during project create/edit or from the project images
+ * page. Field names match the admin form inputs so validation errors attach to
+ * the right controls.
+ */
+export const projectImageUploadSchema = z.object({
+  imageAltText: z
+    .string()
+    .trim()
+    .min(1, "Alt text is required for the uploaded image.")
+    .max(250),
+  imageCaption: optionalText(300),
+  imageIsCover: z.boolean().default(false),
+});
+
 export const projectImageRemoveSchema = z.object({
   projectId: idSchema,
   imageId: idSchema,

@@ -15,9 +15,11 @@ import { MediaThumbnail } from "@/components/admin/MediaThumbnail";
 import {
   ProjectImageAddForm,
   ProjectImageEditForm,
+  ProjectImageUploadForm,
 } from "@/components/admin/ProjectImageForms";
 import { Badge, Card } from "@/components/ui";
 import { requireAdminPagePermission } from "@/modules/auth/application/current-actor";
+import { hasPermission } from "@/modules/auth/domain/authorization";
 import { PERMISSIONS } from "@/modules/auth/domain/permissions";
 import { getAdminProject } from "@/modules/portfolio/application/admin-project-use-cases";
 import { listAdminMediaOptions } from "@/modules/media/application/admin-media-use-cases";
@@ -47,6 +49,9 @@ export default async function ProjectImagesPage({
   if (!project) {
     notFound();
   }
+
+  const canUploadMedia = hasPermission(actor, PERMISSIONS.MEDIA_UPLOAD);
+  const hasCover = project.images.some((image) => image.isCover);
 
   return (
     <div>
@@ -78,23 +83,52 @@ export default async function ProjectImagesPage({
         )}
       </div>
 
-      <Card className="mb-8">
-        <h2 className="text-lg font-bold text-slate-900">Add an image</h2>
-        <p className="mt-1 text-sm text-slate-600">
-          Choose an uploaded media asset. Upload new files in the media library
-          first.
-        </p>
-        <div className="mt-5">
+      <Card className="mb-8 space-y-6">
+        <div>
+          <h2 className="text-lg font-bold text-slate-900">Add an image</h2>
+          <p className="mt-1 text-sm text-slate-600">
+            {canUploadMedia
+              ? "Upload a new image directly to this project, or add an image that already exists in the media library."
+              : "Choose an uploaded media asset from the media library."}
+          </p>
+        </div>
+
+        {canUploadMedia && (
+          <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+            <h3 className="mb-3 text-sm font-semibold text-slate-900">
+              Upload a new image
+            </h3>
+            <ProjectImageUploadForm
+              projectId={project.id}
+              hasCover={hasCover}
+            />
+          </div>
+        )}
+
+        <div>
+          <h3 className="mb-3 text-sm font-semibold text-slate-900">
+            Add from media library
+          </h3>
           {media.length === 0 ? (
             <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
               No media assets exist yet.{" "}
-              <Link href="/admin/media" className="font-semibold underline">
-                Upload an image
-              </Link>{" "}
-              before adding it to this project.
+              {canUploadMedia ? (
+                "Upload an image above or in the media library before adding it to this project."
+              ) : (
+                <>
+                  <Link href="/admin/media" className="font-semibold underline">
+                    View the media library
+                  </Link>{" "}
+                  or ask an administrator to upload an image.
+                </>
+              )}
             </p>
           ) : (
-            <ProjectImageAddForm projectId={project.id} media={media} />
+            <ProjectImageAddForm
+              projectId={project.id}
+              media={media}
+              hasCover={hasCover}
+            />
           )}
         </div>
       </Card>

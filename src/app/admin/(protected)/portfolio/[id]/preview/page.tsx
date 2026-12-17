@@ -103,6 +103,7 @@ export default async function ProjectPreviewPage({
       <ProjectCover
         image={coverImage}
         title={project.title}
+        liveDemoUrl={project.liveDemoUrl}
         className="mt-10 mb-12 aspect-[16/9] w-full"
         sizes="(min-width: 1024px) 1024px, 100vw"
       />

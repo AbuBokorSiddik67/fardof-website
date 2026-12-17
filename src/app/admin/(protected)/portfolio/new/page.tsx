@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { PageHeader } from "@/components/admin/display";
 import { ProjectForm } from "@/components/admin/ProjectForm";
 import { requireAdminPagePermission } from "@/modules/auth/application/current-actor";
+import { hasPermission } from "@/modules/auth/domain/authorization";
 import { PERMISSIONS } from "@/modules/auth/domain/permissions";
 import {
   listAdminCategoryOptions,
@@ -29,7 +30,7 @@ export default async function NewProjectPage() {
     <div>
       <PageHeader
         title="Add portfolio project"
-        description="Create a case study. It starts as a draft; cover images and a category are required before publishing."
+        description="Create a case study. It starts as a draft; a cover image and category are required before publishing."
       >
         <Link
           href="/admin/portfolio"
@@ -74,6 +75,7 @@ export default async function NewProjectPage() {
           id: technology.id,
           name: technology.name,
         }))}
+        canUploadMedia={hasPermission(actor, PERMISSIONS.MEDIA_UPLOAD)}
       />
     </div>
   );

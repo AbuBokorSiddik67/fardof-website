@@ -47,6 +47,8 @@ interface ProjectFormProps {
   initial: ProjectFormValues;
   categories: ProjectFormOption[];
   technologies: ProjectFormOption[];
+  canUploadMedia?: boolean;
+  hasCoverImage?: boolean;
 }
 
 const PROJECT_TYPE_OPTIONS = [
@@ -60,6 +62,8 @@ export function ProjectForm({
   initial,
   categories,
   technologies,
+  canUploadMedia = false,
+  hasCoverImage = false,
 }: ProjectFormProps) {
   const isEdit = Boolean(initial.id);
   const [state, formAction] = useActionState<AdminActionState, FormData>(
@@ -196,6 +200,101 @@ export function ProjectForm({
           </p>
           <FieldError id="categoryIds-error" errors={fieldError("categoryIds")} />
         </div>
+      </FormSection>
+
+      <FormSection
+        title={isEdit ? "Add project image" : "Cover image"}
+        description={
+          isEdit
+            ? "Upload a new image for this project. The first image automatically becomes the cover; otherwise choose whether to replace the current cover."
+            : "Upload the cover image shown on the portfolio listing and case study page. You can add more gallery images after creating the project."
+        }
+      >
+        {canUploadMedia ? (
+          <>
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+              <div>
+                <label htmlFor="imageFile" className={labelClass}>
+                  {isEdit ? "Image file" : "Cover image file"}{" "}
+                  <span className="text-slate-400">(optional)</span>
+                </label>
+                <input
+                  id="imageFile"
+                  name="imageFile"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
+                  className="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-slate-900 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white"
+                  aria-describedby="imageFile-hint"
+                />
+                <p id="imageFile-hint" className="mt-1 text-xs text-slate-500">
+                  JPEG, PNG, WebP, AVIF, or GIF. Maximum 5 MB. SVG is not
+                  accepted.
+                </p>
+                <FieldError id="imageFile-error" errors={fieldError("imageFile")} />
+              </div>
+              <div>
+                <label htmlFor="imageAltText" className={labelClass}>
+                  Image alt text
+                </label>
+                <input
+                  id="imageAltText"
+                  name="imageAltText"
+                  maxLength={250}
+                  className={inputClass}
+                  aria-invalid={Boolean(fieldError("imageAltText"))}
+                  aria-describedby="imageAltText-hint"
+                />
+                <p id="imageAltText-hint" className="mt-1 text-xs text-slate-500">
+                  Required when an image file is selected. Describe what the
+                  image shows for accessibility.
+                </p>
+                <FieldError
+                  id="imageAltText-error"
+                  errors={fieldError("imageAltText")}
+                />
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="imageCaption" className={labelClass}>
+                Image caption <span className="text-slate-400">(optional)</span>
+              </label>
+              <textarea
+                id="imageCaption"
+                name="imageCaption"
+                maxLength={300}
+                className={textareaClass}
+              />
+              <FieldError
+                id="imageCaption-error"
+                errors={fieldError("imageCaption")}
+              />
+            </div>
+
+            {isEdit && hasCoverImage && (
+              <label className="flex items-center gap-2 text-sm text-slate-700">
+                <input
+                  type="checkbox"
+                  name="imageIsCover"
+                  className="h-4 w-4 rounded border-slate-300 text-brand focus:ring-brand"
+                />
+                <span>Use this image as the new cover image</span>
+              </label>
+            )}
+            {isEdit && !hasCoverImage && (
+              <p className="text-xs text-slate-500">
+                This project has no cover yet. The uploaded image will be used
+                as the cover image.
+              </p>
+            )}
+          </>
+        ) : (
+          <p className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
+            Your account does not have permission to upload media. Ask a Super
+            Admin to grant the media.upload permission, or select an existing
+            media asset on the project Images page.
+          </p>
+        )}
       </FormSection>
 
       <FormSection

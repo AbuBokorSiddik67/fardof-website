@@ -190,6 +190,8 @@ export default async function EditProjectPage({
           id: technology.id,
           name: technology.name,
         }))}
+        canUploadMedia={hasPermission(actor, PERMISSIONS.MEDIA_UPLOAD)}
+        hasCoverImage={project.images.some((image) => image.isCover)}
       />
     </div>
   );

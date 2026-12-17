@@ -1,9 +1,21 @@
+import type { Prisma } from "@generated/prisma/client";
+import { z } from "zod";
+
+import { logServerError } from "@/lib/api/http";
 import { prisma } from "@/lib/db";
+import {
+  removeImageFile,
+  saveImageFile,
+  type StoredImageFile,
+} from "@/lib/media/storage";
 import type { AccessActor } from "@/modules/auth/domain/authorization";
 import { requirePermission } from "@/modules/auth/domain/authorization";
 import { PERMISSIONS } from "@/modules/auth/domain/permissions";
 import { recordAuditEvent } from "@/modules/audit/application/record-audit-event";
-import { findMediaAssetById } from "@/modules/media/infrastructure/media-repository";
+import {
+  createMediaAssetRecord,
+  findMediaAssetById,
+} from "@/modules/media/infrastructure/media-repository";
 import {
   projectPublishBlockers,
   type AdminProjectListResult,
@@ -34,6 +46,7 @@ import {
   projectImageMoveSchema,
   projectImageRemoveSchema,
   projectImageUpdateSchema,
+  projectImageUploadSchema,
   projectStatusActionSchema,
   type ProjectStatusAction,
 } from "@/modules/portfolio/validation/admin-project";
@@ -75,6 +88,91 @@ export class ProjectImageNotFoundError extends Error {
     super("The project image could not be found.");
     this.name = "ProjectImageNotFoundError";
   }
+}
+
+export interface ProjectImageUploadInput {
+  file: File;
+  imageAltText: unknown;
+  imageCaption?: unknown;
+  imageIsCover?: unknown;
+}
+
+interface PreparedProjectImageUpload {
+  stored: StoredImageFile;
+  altText: string;
+  caption?: string;
+  isCover: boolean;
+}
+
+/**
+ * Validates and uploads an image file for a project. Requires the dedicated
+ * media upload permission in addition to the project permission enforced by
+ * the calling use case.
+ */
+async function prepareProjectImageUpload(
+  actor: AccessActor,
+  upload: ProjectImageUploadInput,
+): Promise<PreparedProjectImageUpload> {
+  requirePermission(actor, PERMISSIONS.MEDIA_UPLOAD);
+  const data = projectImageUploadSchema.parse({
+    imageAltText: upload.imageAltText,
+    imageCaption: upload.imageCaption,
+    imageIsCover: Boolean(upload.imageIsCover),
+  });
+  const stored = await saveImageFile(upload.file);
+
+  return {
+    stored,
+    altText: data.imageAltText,
+    caption: data.imageCaption,
+    isCover: data.imageIsCover,
+  };
+}
+
+async function discardPreparedProjectImage(
+  upload: PreparedProjectImageUpload | null,
+): Promise<void> {
+  if (!upload) {
+    return;
+  }
+
+  await removeImageFile(upload.stored.storageKey).catch((cleanupError) => {
+    logServerError("project-image-upload-cleanup", cleanupError);
+  });
+}
+
+async function createUploadedMediaRecord(
+  actor: AccessActor,
+  upload: PreparedProjectImageUpload,
+  transaction: Prisma.TransactionClient,
+): Promise<{ id: string }> {
+  const media = await createMediaAssetRecord(
+    {
+      storageKey: upload.stored.storageKey,
+      originalFilename: upload.stored.originalFilename,
+      mimeType: upload.stored.mimeType,
+      byteSize: upload.stored.byteSize,
+      altText: upload.altText,
+      uploaderId: actor.id,
+    },
+    transaction,
+  );
+
+  await recordAuditEvent(
+    {
+      action: "MEDIA_UPLOADED",
+      entityType: "MediaAsset",
+      entityId: media.id,
+      actorId: actor.id,
+      metadata: {
+        mimeType: upload.stored.mimeType,
+        byteSize: upload.stored.byteSize,
+      },
+    },
+    transaction,
+  );
+
+  return media;
 }
 
 async function assertReferences(
@@ -135,6 +233,7 @@ export async function getAdminProjectImages(
 export async function createAdminProject(
   actor: AccessActor,
   input: unknown,
+  imageUpload?: ProjectImageUploadInput,
 ): Promise<{ id: string; slug: string }> {
   requirePermission(actor, PERMISSIONS.PORTFOLIO_CREATE);
   const data = projectCreateSchema.parse(input);
@@ -144,6 +243,10 @@ export async function createAdminProject(
   }
 
   await assertReferences(data.categoryIds, data.technologyIds);
+
+  const preparedImage = imageUpload
+    ? await prepareProjectImageUpload(actor, imageUpload)
+    : null;
 
   // New projects always start unfeatured; featuring is a separate action.
   const writeData: ProjectWriteData = {
@@ -165,37 +268,64 @@ export async function createAdminProject(
     seoDescription: data.seoDescription,
   };
 
-  return prisma.$transaction(async (transaction) => {
-    const project = await createProjectRecord(
-      writeData,
-      data.categoryIds,
-      data.technologyIds,
-      transaction,
-    );
+  try {
+    return await prisma.$transaction(async (transaction) => {
+      const project = await createProjectRecord(
+        writeData,
+        data.categoryIds,
+        data.technologyIds,
+        transaction,
+      );
 
-    await recordAuditEvent(
-      {
-        action: "PROJECT_CREATED",
-        entityType: "Project",
-        entityId: project.id,
-        actorId: actor.id,
-        metadata: {
-          slug: project.slug,
-          projectType: data.projectType,
-          status: "DRAFT",
+      await recordAuditEvent(
+        {
+          action: "PROJECT_CREATED",
+          entityType: "Project",
+          entityId: project.id,
+          actorId: actor.id,
+          metadata: {
+            slug: project.slug,
+            projectType: data.projectType,
+            status: "DRAFT",
+            ...(preparedImage ? { coverImageUploaded: true } : {}),
+          },
         },
-      },
-      transaction,
-    );
+        transaction,
+      );
 
-    return project;
-  });
+      if (preparedImage) {
+        const media = await createUploadedMediaRecord(
+          actor,
+          preparedImage,
+          transaction,
+        );
+
+        await addProjectImageRecord(
+          {
+            projectId: project.id,
+            mediaAssetId: media.id,
+            altText: preparedImage.altText,
+            caption: preparedImage.caption,
+            isCover: true,
+            sortOrder: 0,
+          },
+          transaction,
+        );
+      }
+
+      return project;
+    });
+  } catch (error) {
+    await discardPreparedProjectImage(preparedImage);
+    throw error;
+  }
 }
 
 export async function updateAdminProject(
   actor: AccessActor,
   id: string,
   input: unknown,
+  imageUpload?: ProjectImageUploadInput,
 ): Promise<{ id: string; slug: string }> {
   requirePermission(actor, PERMISSIONS.PORTFOLIO_UPDATE);
   const data = projectCreateSchema.parse(input);
@@ -212,6 +342,11 @@ export async function updateAdminProject(
   }
 
   await assertReferences(data.categoryIds, data.technologyIds);
+
+  const preparedImage = imageUpload
+    ? await prepareProjectImageUpload(actor, imageUpload)
+    : null;
+  const hasExistingCover = existing.images.some((image) => image.isCover);
 
   const writeData: ProjectWriteData = {
     title: data.title,
@@ -232,28 +367,62 @@ export async function updateAdminProject(
     seoDescription: data.seoDescription,
   };
 
-  return prisma.$transaction(async (transaction) => {
-    const project = await updateProjectRecord(
-      id,
-      writeData,
-      data.categoryIds,
-      data.technologyIds,
-      transaction,
-    );
+  try {
+    return await prisma.$transaction(async (transaction) => {
+      const project = await updateProjectRecord(
+        id,
+        writeData,
+        data.categoryIds,
+        data.technologyIds,
+        transaction,
+      );
 
-    await recordAuditEvent(
-      {
-        action: "PROJECT_UPDATED",
-        entityType: "Project",
-        entityId: project.id,
-        actorId: actor.id,
-        metadata: { slug: project.slug, status: existing.status },
-      },
-      transaction,
-    );
+      await recordAuditEvent(
+        {
+          action: "PROJECT_UPDATED",
+          entityType: "Project",
+          entityId: project.id,
+          actorId: actor.id,
+          metadata: {
+            slug: project.slug,
+            status: existing.status,
+            ...(preparedImage ? { image: "uploaded" } : {}),
+          },
+        },
+        transaction,
+      );
 
-    return project;
-  });
+      if (preparedImage) {
+        const media = await createUploadedMediaRecord(
+          actor,
+          preparedImage,
+          transaction,
+        );
+        const order = await listProjectImageOrder(id, transaction);
+        const nextSortOrder =
+          order.length === 0
+            ? 0
+            : Math.max(...order.map((image) => image.sortOrder)) + 1;
+
+        await addProjectImageRecord(
+          {
+            projectId: id,
+            mediaAssetId: media.id,
+            altText: preparedImage.altText,
+            caption: preparedImage.caption,
+            isCover: !hasExistingCover || preparedImage.isCover,
+            sortOrder: nextSortOrder,
+          },
+          transaction,
+        );
+      }
+
+      return project;
+    });
+  } catch (error) {
+    await discardPreparedProjectImage(preparedImage);
+    throw error;
+  }
 }
 
 export async function changeAdminProjectStatus(
@@ -385,6 +554,8 @@ export async function addProjectImage(
     throw new ProjectReferenceError("The selected media asset does not exist.");
   }
 
+  const hasExistingCover = project.images.some((image) => image.isCover);
+
   return prisma.$transaction(async (transaction) => {
     const order = await listProjectImageOrder(data.projectId, transaction);
     const nextSortOrder =
@@ -398,7 +569,7 @@ export async function addProjectImage(
         mediaAssetId: data.mediaAssetId,
         altText: data.altText,
         caption: data.caption,
-        isCover: data.isCover,
+        isCover: data.isCover || !hasExistingCover,
         sortOrder: nextSortOrder,
       },
       transaction,
@@ -417,6 +588,73 @@ export async function addProjectImage(
 
     return image;
   });
+}
+
+const projectIdSchema = z.string().trim().min(1).max(64);
+
+/**
+ * Uploads a new media file and attaches it to an existing project in one
+ * database transaction. The first image (or an explicit cover choice) becomes
+ * the project cover so it appears on the public portfolio listing.
+ */
+export async function addUploadedProjectImage(
+  actor: AccessActor,
+  projectIdInput: unknown,
+  upload: ProjectImageUploadInput,
+): Promise<{ id: string }> {
+  requirePermission(actor, PERMISSIONS.PORTFOLIO_UPDATE);
+  const projectId = projectIdSchema.parse(projectIdInput);
+  const project = await findAdminProjectById(projectId);
+
+  if (!project) {
+    throw new ProjectNotFoundError();
+  }
+
+  const preparedImage = await prepareProjectImageUpload(actor, upload);
+  const hasExistingCover = project.images.some((image) => image.isCover);
+
+  try {
+    return await prisma.$transaction(async (transaction) => {
+      const media = await createUploadedMediaRecord(
+        actor,
+        preparedImage,
+        transaction,
+      );
+      const order = await listProjectImageOrder(projectId, transaction);
+      const nextSortOrder =
+        order.length === 0
+          ? 0
+          : Math.max(...order.map((image) => image.sortOrder)) + 1;
+
+      const image = await addProjectImageRecord(
+        {
+          projectId,
+          mediaAssetId: media.id,
+          altText: preparedImage.altText,
+          caption: preparedImage.caption,
+          isCover: !hasExistingCover || preparedImage.isCover,
+          sortOrder: nextSortOrder,
+        },
+        transaction,
+      );
+
+      await recordAuditEvent(
+        {
+          action: "PROJECT_UPDATED",
+          entityType: "Project",
+          entityId: projectId,
+          actorId: actor.id,
+          metadata: { slug: project.slug, image: "uploaded" },
+        },
+        transaction,
+      );
+
+      return image;
+    });
+  } catch (error) {
+    await discardPreparedProjectImage(preparedImage);
+    throw error;
+  }
 }
 
 export async function updateProjectImage(

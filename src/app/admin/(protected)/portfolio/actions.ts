@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { logServerError } from "@/lib/api/http";
+import { MediaUploadError } from "@/lib/media/storage";
 import {
   formBoolean,
   formLines,
@@ -19,10 +20,12 @@ import { PERMISSIONS } from "@/modules/auth/domain/permissions";
 import { requireApiPermission } from "@/modules/auth/application/current-actor";
 import {
   addProjectImage,
+  addUploadedProjectImage,
   changeAdminProjectStatus,
   createAdminProject,
   moveProjectImage,
   ProjectImageNotFoundError,
+  type ProjectImageUploadInput,
   ProjectNotFoundError,
   ProjectNotPublishableError,
   ProjectReferenceError,
@@ -31,7 +34,10 @@ import {
   updateAdminProject,
   updateProjectImage,
 } from "@/modules/portfolio/application/admin-project-use-cases";
-import { revalidateProjectContent } from "@/modules/shared/application/revalidate-paths";
+import {
+  revalidateMediaContent,
+  revalidateProjectContent,
+} from "@/modules/shared/application/revalidate-paths";
 import {
   actionError,
   actionSuccess,
@@ -65,6 +71,23 @@ function readProjectInput(formData: FormData) {
   };
 }
 
+function readProjectImageUpload(
+  formData: FormData,
+): ProjectImageUploadInput | undefined {
+  const file = formData.get("imageFile");
+
+  if (!(file instanceof File) || file.size === 0) {
+    return undefined;
+  }
+
+  return {
+    file,
+    imageAltText: formString(formData, "imageAltText"),
+    imageCaption: formOptionalString(formData, "imageCaption"),
+    imageIsCover: formBoolean(formData, "imageIsCover"),
+  };
+}
+
 function projectFailure(error: unknown): AdminActionState {
   if (error instanceof z.ZodError) {
     return actionError(
@@ -77,7 +100,10 @@ function projectFailure(error: unknown): AdminActionState {
     return actionError(error.message, { slug: [error.message] });
   }
 
-  if (error instanceof ProjectReferenceError) {
+  if (
+    error instanceof MediaUploadError ||
+    error instanceof ProjectReferenceError
+  ) {
     return actionError(error.message);
   }
 
@@ -111,15 +137,23 @@ export async function createProjectAction(
   formData: FormData,
 ): Promise<AdminActionState> {
   let project: { id: string };
+  const imageUpload = readProjectImageUpload(formData);
 
   try {
     const actor = await requireApiPermission(PERMISSIONS.PORTFOLIO_CREATE);
-    project = await createAdminProject(actor, readProjectInput(formData));
+    project = await createAdminProject(
+      actor,
+      readProjectInput(formData),
+      imageUpload,
+    );
   } catch (error) {
     return projectFailure(error);
   }
 
   revalidateProjectContent();
+  if (imageUpload) {
+    revalidateMediaContent();
+  }
   redirect(`/admin/portfolio/${project.id}/edit`);
 }
 
@@ -128,16 +162,22 @@ export async function updateProjectAction(
   formData: FormData,
 ): Promise<AdminActionState> {
   const id = formString(formData, "id");
+  const imageUpload = readProjectImageUpload(formData);
 
   try {
     const actor = await requireApiPermission(PERMISSIONS.PORTFOLIO_UPDATE);
-    await updateAdminProject(actor, id, readProjectInput(formData));
+    await updateAdminProject(actor, id, readProjectInput(formData), imageUpload);
   } catch (error) {
     return projectFailure(error);
   }
 
   revalidateProjectContent();
-  return actionSuccess("Project saved.");
+  if (imageUpload) {
+    revalidateMediaContent();
+  }
+  return actionSuccess(
+    imageUpload ? "Project and image saved." : "Project saved.",
+  );
 }
 
 export async function projectStatusAction(
@@ -185,6 +225,34 @@ export async function addProjectImageAction(
 
   revalidateProjectContent();
   return actionSuccess("Image added.");
+}
+
+export async function uploadProjectImageAction(
+  _previousState: AdminActionState,
+  formData: FormData,
+): Promise<AdminActionState> {
+  const imageUpload = readProjectImageUpload(formData);
+
+  if (!imageUpload) {
+    return actionError("Choose an image file to upload.", {
+      imageFile: ["Choose an image file to upload."],
+    });
+  }
+
+  try {
+    const actor = await requireApiPermission(PERMISSIONS.PORTFOLIO_UPDATE);
+    await addUploadedProjectImage(
+      actor,
+      formString(formData, "projectId"),
+      imageUpload,
+    );
+  } catch (error) {
+    return projectFailure(error);
+  }
+
+  revalidateProjectContent();
+  revalidateMediaContent();
+  return actionSuccess("Image uploaded and added to the project.");
 }
 
 export async function updateProjectImageAction(

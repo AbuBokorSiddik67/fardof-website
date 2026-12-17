@@ -5,6 +5,7 @@ import {
   adminProjectListQuerySchema,
   categoryWriteSchema,
   projectImageCreateSchema,
+  projectImageUploadSchema,
   projectStatusActionSchema,
   technologyWriteSchema,
 } from "./admin-project";
@@ -62,6 +63,25 @@ describe("project image validation", () => {
       }).success,
       true,
     );
+  });
+
+  it("validates direct upload alt text and optional caption", () => {
+    assert.equal(
+      projectImageUploadSchema.safeParse({
+        imageAltText: " ",
+        imageCaption: "",
+      }).success,
+      false,
+    );
+    const parsed = projectImageUploadSchema.parse({
+      imageAltText: "Dashboard showing deployment status",
+      imageCaption: "",
+      imageIsCover: true,
+    });
+
+    assert.equal(parsed.imageAltText, "Dashboard showing deployment status");
+    assert.equal(parsed.imageCaption, undefined);
+    assert.equal(parsed.imageIsCover, true);
   });
 });
 

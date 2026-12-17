@@ -12,6 +12,8 @@ export function revalidateProjectContent(): void {
   revalidatePath("/portfolio/[slug]", "page");
   revalidatePath("/admin");
   revalidatePath("/admin/portfolio");
+  revalidatePath("/admin/portfolio/[id]", "page");
+  revalidatePath("/admin/portfolio/[id]/images", "page");
 }
 
 export function revalidateServiceContent(): void {

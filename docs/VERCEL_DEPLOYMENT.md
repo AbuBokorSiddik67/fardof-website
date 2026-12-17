@@ -44,6 +44,10 @@ deletes existing rows.
 Existing media in the local `storage/` directory is not uploaded to Blob. Add
 production media through the admin Media Library after the first deploy.
 
+The application uploads with private access and will not fall back to public
+Blob URLs. If a connected store is Public, uploads are rejected; create a
+Private Blob store and connect it to the matching environment instead.
+
 ## 4. Import the repository into Vercel
 
 1. In Vercel, choose **Add New → Project** and import the GitHub repository.

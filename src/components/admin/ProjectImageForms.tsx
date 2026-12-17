@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import {
   addProjectImageAction,
   updateProjectImageAction,
+  uploadProjectImageAction,
 } from "@/app/admin/(protected)/portfolio/actions";
 import { SubmitButton } from "@/components/admin/SubmitButton";
 import {
@@ -25,11 +26,130 @@ interface MediaOption {
 interface ProjectImageAddFormProps {
   projectId: string;
   media: MediaOption[];
+  hasCover: boolean;
+}
+
+interface ProjectImageUploadFormProps {
+  projectId: string;
+  hasCover: boolean;
+}
+
+export function ProjectImageUploadForm({
+  projectId,
+  hasCover,
+}: ProjectImageUploadFormProps) {
+  const [state, formAction] = useActionState<AdminActionState, FormData>(
+    uploadProjectImageAction,
+    { status: "idle" },
+  );
+  const fieldError = (name: string) => state.fieldErrors?.[name];
+
+  return (
+    <form action={formAction} className="space-y-4" noValidate>
+      <input type="hidden" name="projectId" value={projectId} />
+
+      {state.status === "error" && state.message && (
+        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+          {state.message}
+        </p>
+      )}
+      {state.status === "success" && state.message && (
+        <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+          {state.message}
+        </p>
+      )}
+
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div>
+          <label htmlFor="project-image-file" className={labelClass}>
+            Image file
+          </label>
+          <input
+            id="project-image-file"
+            name="imageFile"
+            type="file"
+            required
+            accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
+            className="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-slate-900 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white"
+            aria-describedby="project-image-file-hint"
+          />
+          <p id="project-image-file-hint" className="mt-1 text-xs text-slate-500">
+            JPEG, PNG, WebP, AVIF, or GIF. Maximum 5 MB.
+          </p>
+          <FieldError id="project-image-file-error" errors={fieldError("imageFile")} />
+        </div>
+        <div>
+          <label htmlFor="project-image-alt" className={labelClass}>
+            Alt text
+          </label>
+          <input
+            id="project-image-alt"
+            name="imageAltText"
+            required
+            maxLength={250}
+            className={inputClass}
+            aria-invalid={Boolean(fieldError("imageAltText"))}
+            aria-describedby={
+              fieldError("imageAltText")
+                ? "project-image-alt-error"
+                : "project-image-alt-hint"
+            }
+          />
+          <p id="project-image-alt-hint" className="mt-1 text-xs text-slate-500">
+            Describe what the image shows. Required for accessibility.
+          </p>
+          <FieldError
+            id="project-image-alt-error"
+            errors={fieldError("imageAltText")}
+          />
+        </div>
+      </div>
+
+      <div>
+        <label htmlFor="project-image-caption" className={labelClass}>
+          Caption <span className="text-slate-400">(optional)</span>
+        </label>
+        <textarea
+          id="project-image-caption"
+          name="imageCaption"
+          maxLength={300}
+          className={textareaClass}
+        />
+        <FieldError
+          id="project-image-caption-error"
+          errors={fieldError("imageCaption")}
+        />
+      </div>
+
+      {hasCover ? (
+        <label className="flex items-center gap-2 text-sm text-slate-700">
+          <input
+            type="checkbox"
+            name="imageIsCover"
+            className="h-4 w-4 rounded border-slate-300 text-brand focus:ring-brand"
+          />
+          <span>Use as the project cover image</span>
+        </label>
+      ) : (
+        <p className="text-xs text-slate-500">
+          This project has no cover yet. The uploaded image will be used as the
+          cover image.
+        </p>
+      )}
+
+      <SubmitButton
+        label="Upload and add image"
+        pendingLabel="Uploading…"
+        size="sm"
+      />
+    </form>
+  );
 }
 
 export function ProjectImageAddForm({
   projectId,
   media,
+  hasCover,
 }: ProjectImageAddFormProps) {
   const [state, formAction] = useActionState<AdminActionState, FormData>(
     addProjectImageAction,
@@ -107,14 +227,21 @@ export function ProjectImageAddForm({
         />
       </div>
 
-      <label className="flex items-center gap-2 text-sm text-slate-700">
-        <input
-          type="checkbox"
-          name="isCover"
-          className="h-4 w-4 rounded border-slate-300 text-brand focus:ring-brand"
-        />
-        <span>Use as the project cover image</span>
-      </label>
+      {hasCover ? (
+        <label className="flex items-center gap-2 text-sm text-slate-700">
+          <input
+            type="checkbox"
+            name="isCover"
+            className="h-4 w-4 rounded border-slate-300 text-brand focus:ring-brand"
+          />
+          <span>Use as the project cover image</span>
+        </label>
+      ) : (
+        <p className="text-xs text-slate-500">
+          This project has no cover yet. The added image will be used as the
+          cover image.
+        </p>
+      )}
 
       <SubmitButton label="Add image" pendingLabel="Adding image…" size="sm" />
     </form>

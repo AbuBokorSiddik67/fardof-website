@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { after, before, describe, it } from "node:test";
 
 import type { AccessActor } from "../../auth/domain/authorization";
@@ -35,10 +38,13 @@ describe("admin portfolio use cases (integration)", { skip: skipReason }, () => 
 
   let superActor: AccessActor;
   let editorActor: AccessActor;
+  let mediaStorageDir = "";
 
   before(async () => {
     process.env.APP_URL ??= "http://localhost:3000";
     process.env.AUTH_SECRET ??= "integration-test-secret-value";
+    mediaStorageDir = await mkdtemp(path.join(tmpdir(), "project-upload-test-"));
+    process.env.MEDIA_STORAGE_DIR = mediaStorageDir;
 
     prisma = (await import("../../../lib/db")).prisma;
     useCases = await import("./admin-project-use-cases");
@@ -127,6 +133,10 @@ describe("admin portfolio use cases (integration)", { skip: skipReason }, () => 
       await prisma.projectCategory.deleteMany({ where: { slug: categorySlug } });
       await prisma.user.deleteMany({ where: { email: userEmail } });
       await prisma.$disconnect();
+    }
+
+    if (mediaStorageDir) {
+      await rm(mediaStorageDir, { recursive: true, force: true });
     }
   });
 
@@ -286,5 +296,85 @@ describe("admin portfolio use cases (integration)", { skip: skipReason }, () => 
       () => listAdminUsers(editorActor, {}),
       (error: unknown) => error instanceof AuthorizationError,
     );
+  });
+
+  it("uploads a cover image directly while creating a project and serves it publicly", async () => {
+    const uploadSlug = `integration-upload-${suffix}`;
+    const pngBytes = Buffer.from([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+    ]);
+    let uploadedStorageKey = "";
+
+    try {
+      const created = await useCases.createAdminProject(
+        superActor,
+        {
+          ...projectInput(),
+          title: "Integration Upload Project",
+          slug: uploadSlug,
+        },
+        {
+          file: new File([pngBytes], "dashboard.png", { type: "image/png" }),
+          imageAltText: "Dashboard screenshot",
+          imageCaption: "Main dashboard",
+          imageIsCover: false,
+        },
+      );
+
+      const draft = await useCases.getAdminProject(superActor, created.id);
+      assert.equal(draft?.images.length, 1);
+      assert.equal(draft?.images[0]?.isCover, true);
+      assert.equal(draft?.images[0]?.altText, "Dashboard screenshot");
+      uploadedStorageKey = draft?.images[0]?.media.storageKey ?? "";
+      assert.match(uploadedStorageKey, /\.png$/);
+
+      await useCases.changeAdminProjectStatus(superActor, {
+        id: created.id,
+        action: "publish",
+      });
+
+      const published = await getPublicProjectBySlug(uploadSlug);
+      assert.equal(published?.coverImage?.altText, "Dashboard screenshot");
+      assert.equal(
+        published?.coverImage?.media.storageKey,
+        uploadedStorageKey,
+      );
+
+      await assert.rejects(
+        () =>
+          useCases.createAdminProject(
+            editorActor,
+            {
+              ...projectInput(),
+              title: "Editor Upload Project",
+              slug: `${uploadSlug}-editor`,
+            },
+            {
+              file: new File([pngBytes], "dashboard.png", {
+                type: "image/png",
+              }),
+              imageAltText: "Editor upload attempt",
+            },
+          ),
+        (error: unknown) => error instanceof AuthorizationError,
+      );
+      assert.equal(
+        await prisma.project.findUnique({
+          where: { slug: `${uploadSlug}-editor` },
+          select: { id: true },
+        }),
+        null,
+      );
+    } finally {
+      await prisma.project.deleteMany({ where: { slug: uploadSlug } });
+      await prisma.project.deleteMany({
+        where: { slug: `${uploadSlug}-editor` },
+      });
+      if (uploadedStorageKey) {
+        await prisma.mediaAsset.deleteMany({
+          where: { storageKey: uploadedStorageKey },
+        });
+      }
+    }
   });
 });
